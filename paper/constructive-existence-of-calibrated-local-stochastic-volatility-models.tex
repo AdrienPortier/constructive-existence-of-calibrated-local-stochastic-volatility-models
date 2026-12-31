@@ -1,0 +1,1464 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{lmodern,microtype}
+\usepackage{booktabs,tabularx}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{xcolor,framed,xspace,placeins}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.17, illustration/.style={
+  width=7.6cm, height=5.6cm, axis lines=left, axis line style={black!45,-}, tick style={black!45},
+  grid=major, major grid style={black!10, line width=.4pt}, scaled ticks=false,
+  tick label style={font=\footnotesize, /pgf/number format/fixed}, label style={font=\small}, title style={font=\small},
+  legend style={draw=none, fill=none, font=\footnotesize}, legend cell align=left}}
+\definecolor{seriesone}{HTML}{257DE0}
+\definecolor{seriestwo}{HTML}{F47230}
+\definecolor{seriesthree}{HTML}{00B894}
+\tikzset{series/.style={line width=1.1pt, line join=round, line cap=round}, reference/.style={black!60, line width=.8pt, dash pattern=on 4pt off 2.7pt}}
+\usepackage{hyperref}
+
+\definecolor{linkcolor}{HTML}{0F4F9E}
+\hypersetup{
+  colorlinks=true, linkcolor=linkcolor, citecolor=linkcolor, urlcolor=linkcolor,
+  pdfauthor={Adrien Portier},
+  pdftitle={Constructive Existence of Calibrated Local-Stochastic Volatility Models}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\newtheorem{example}{Example}[section]
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}[section]
+\numberwithin{equation}{section}
+
+% Intervals: [a,b] closed, ]a,b[ open.
+\newcommand{\oointerval}[2]{\mathopen{]}#1,#2\mathclose{[}}
+\newcommand{\cointerval}[2]{\mathopen{[}#1,#2\mathclose{[}}
+\newcommand{\PP}{\mathrm{P}}
+\newcommand{\EE}{\mathrm{E}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\defeq}{\triangleq}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\us}{\textbf{\color{seriesone!80!black}This paper}\xspace}
+
+\setlength{\emergencystretch}{2em}
+
+\newenvironment{mainresult}
+  {\def\FrameCommand{{\color{black!60}\vrule width 1.2pt}\hspace{9pt}}%
+   \MakeFramed{\advance\hsize-\width\FrameRestore}}
+  {\endMakeFramed}
+
+\title{Constructive Existence of Calibrated\\Local-Stochastic Volatility Models}
+\author{Adrien Portier\thanks{Email: \href{mailto:portier.adrien@outlook.com}{portier.adrien@outlook.com}.}\\[2pt]\small Master's student in Actuarial Science, UCLouvain, Belgium}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We construct a local-stochastic volatility calibration directly from a grid of call prices. Each simulated volatility path carries a conditional spot distribution. An implicit resolvent, a correlated transition and a monotone correction recover the prescribed grid calls for every number of paths when $|\rho|\le0.98$ and the input grid is strictly arbitrage-free. With positive integrable variance, known initial spot and the stated refinements in space, time and path count, every subsequential limit of the computed leverage is calibrated. The setting includes Heston without Feller's condition, Bergomi, rough Bergomi and SABR. We also prove uniqueness of the calibrated law for bounded smooth functions of possibly degenerate autonomous factors under a regular or flat-variance entrance, using a transform estimate due to Rubtsov. For independent bounded volatility on a reflected corridor, a regular reference solution yields rates for the leverage and for exotic payoffs. The numerical study compares wall-clock time at common accuracy thresholds and reports separate errors against the fitted target and the original market quotes.
+\end{abstract}
+
+\noindent\textbf{Keywords.} Local-stochastic volatility, calibration, leverage function, McKean--Vlasov equation, conditional expectation, rough volatility, implicit scheme, exotic options.
+
+\noindent\textbf{MSC 2020.} 91G20; 91G60; 60H10; 65C30; 65M12; 60G22.
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{The calibration problem}
+
+The price of a barrier option or of an autocallable note depends on the whole trajectory of the underlying price. To price it, a bank needs a model that agrees with the market prices of the vanilla options and whose volatility moves in a realistic way. Dupire's local volatility model~\cite{Dupire1994} fits all the vanilla options, but its future smiles are too flat. Stochastic volatility models and rough volatility models~\cite{Heston1993,GatheralJR2018,BayerFG2016} have realistic dynamics, but in general they do not fit all the vanilla options.
+
+A local-stochastic volatility model combines the two. Let $S$ be the forward price, let $A_t=\alpha_t^2>0$ be the squared stochastic volatility, and let $\sigma$ be the local volatility of the market. The model is
+\begin{equation}\label{eq:lsv}
+dS_t=S_t\,\ell(t,S_t)\,\sqrt{A_t}\,dW_t,\qquad\ell(t,s)=\frac{\sigma(t,s)}{\sqrt{V(t,s)}},\qquad V(t,s)=\EE[A_t\mid S_t=s].
+\end{equation}
+By Gy\"ongy's theorem~\cite{Gyongy1986}, this choice of the \emph{leverage function} $\ell$ gives the market prices to all the vanilla options. The Brownian motion $W$ has the correlation $\rho$ with the noise $B$ of the volatility. The difficulty is that $V$ depends on the joint distribution of $(S_t,A_t)$, which depends on $\ell$. Moreover, a conditional expectation is not a continuous function of the joint distribution. For example, if $\alpha$ is not constant and $X_n=\alpha/n$, then $\EE[\alpha^2\mid X_n]=\alpha^2$ for every $n$, but the limit of $X_n$ is $0$, and $\EE[\alpha^2\mid0]=\EE[\alpha^2]$. For this reason, the usual theory of McKean--Vlasov equations does not apply. The particle method used in practice~\cite{GuyonHL2011} replaces the conditional expectation by a kernel estimate, whose bandwidth must be chosen.
+
+\subsection{The algorithm}\label{ssec:algo}
+
+In terms of the undiscounted calls $C(t,k)$, the calibration condition is Dupire's equation. If $q(t,\cdot)$ denotes the density of $S_t$ given the path of the volatility, it reads
+\begin{equation}\label{eq:formula}
+\ell^2(t,k)=\frac{2\,\partial_tC(t,k)}{k^2\;\EE\big[A_t\,q(t,k)\big]} .
+\end{equation}
+The algorithm replaces the expectation by a mean over $M$ simulated paths of the volatility and computes $\ell$ together with the conditional densities.
+
+\paragraph{Inputs.} The dates are $t_n=nh$, and the strikes are $S_0<S_1<\dots<S_K$ with $K\ge2$ and $h_k\defeq S_{k+1}-S_k$. The first input consists of the calls $C^n_k=C(t_n,S_k)$ at the interior strikes, for example from the arbitrage-free interpolation of the quotes by Andreasen and Huge~\cite{AndreasenHuge2011}. At the two end strikes, which are chosen far from the quotes, we set $C^n_0\defeq S(0)-S_0$ and $C^n_K\defeq0$. The second input consists of $M$ paths $A^j$ of the squared volatility with weights $\pi_j>0$ of sum $1$. In each step, only two numbers per path are used, the increment $\Delta B_j$ of its noise and the integrated squared volatility $I_j$. If $\rho=0$, $I_j$ is the integral of $A^j$ over the step. If $\rho\ne0$, it must be known at the beginning of the step. We take the conditional mean of this integral given the path up to $t_n$ if there is a formula for it, and otherwise the integral over the previous step, with $I_j\defeq h\,A^j_0$ in the first step.
+
+The market gives the grid distribution $m^n$ of the price at the date $t_n$ by second differences:
+\begin{equation}\label{eq:masses}
+m^n_k\defeq(\mathrm D_2C^n)_k+\mathbf 1_{\{k=0\}},\qquad(\mathrm D_2g)_k\defeq\frac{g_{k+1}-g_k}{h_k}\,\mathbf 1_{\{k<K\}}-\frac{g_k-g_{k-1}}{h_{k-1}}\,\mathbf 1_{\{k>0\}} .
+\end{equation}
+
+\begin{mainresult}
+\noindent\textbf{Algorithm.} Start from $q^0_j=m^0$ for every path $j$. In the step from $t_n$ to $t_{n+1}$:
+\begin{enumerate}
+\item[\textbf{1.}] \textbf{Calibration.} Find $\bar q_1,\dots,\bar q_M\ge0$ and $e\ge0$ with $e_0=e_K=0$ such that
+\begin{equation}\label{eq:calstep}
+\bar q_j-\mathrm D_2\big[e\,I_j\,\bar q_j\big]=q_j^n,\qquad e_k\sum_{j=1}^M\pi_j\,I_j\,\bar q_j(k)=C^{n+1}_k-C^n_k\quad(0<k<K).
+\end{equation}
+For a given $e$, these are $M$ independent tridiagonal systems. Alternate between them and
+\begin{equation}\label{eq:update}
+e_k\ \longleftarrow\ \frac{C^{n+1}_k-C^n_k}{m^{n+1}_k}\cdot\frac{\sum_j\pi_j\,\bar q_j(k)}{\sum_j\pi_j\,I_j\,\bar q_j(k)} .
+\end{equation}
+The leverage function is $\displaystyle\ell^2(t_{n+1},S_k)=\frac{h_{k-1}+h_k}{S_k^2}\,e_k$. If $\rho=0$, set $q_j^{n+1}=\bar q_j$ and go to the next step.
+\item[\textbf{2.}] \textbf{Noise of the path.} Let $\mathcal R_j$ be the transition matrix of step~1, so that $\bar q_j=q_j^n\mathcal R_j$. Set $z_j\defeq\Delta B_j/\sqrt h$ and $r\defeq\rho/c_0$ with the constant $c_0=0.9813\dots$ of~\eqref{eq:cofr}. Replace $\mathcal R_j$ by its conditional version $\mathcal R_j^*$ given the noise, that is, $q_j^*=q_j^n\mathcal R_j^*$ with
+\begin{equation}\label{eq:noisestep}
+\sum_{l\le k}\mathcal R_j^*(i,l)=\mathcal N\bigg(\frac{\mathcal N^{-1}\big(\sum_{l\le k}\mathcal R_j(i,l)\big)-r\,z_j}{\sqrt{1-r^2}}\bigg),
+\end{equation}
+where $\mathcal N$ is the standard normal distribution function.
+\item[\textbf{3.}] \textbf{Correction.} Let $\mathcal T$ be the increasing transport from $\sum_j\pi_jq_j^*$ to $m^{n+1}$, in which the mass of a strike may be split. Apply it to every path: $q_j^{n+1}=q_j^*\,\mathcal T$.
+\end{enumerate}
+\end{mainresult}
+
+Step~2 has a simple meaning. In step~1, the mass at $S_i$ moves to the quantile of a uniform level $\mathcal N(G)$ of the distribution $\mathcal R_j(i,\cdot)$, where $G$ is a standard normal variable. In step~2, $G$ has the correlation $r$ with the noise $z_j$ of the path, and~\eqref{eq:noisestep} is the mean over the rest of $G$. The mean over $z_j$ is again $\mathcal R_j$. The constant $c_0$ corrects for the shape of the implicit step, whose limit is a Laplace distribution and not a normal one. It is the correlation of a normal and a Laplace variable at the same quantile level,
+\begin{equation}\label{eq:cofr}
+c_0\defeq\sqrt2\int_0^{1/2}\log\Big(\frac1{2u}\Big)\,\mathcal N^{-1}(1-u)\,du=0.9813\dots
+\end{equation}
+This explains the bound $|\rho|\le0.98$. The cost of a step is proportional to the number of paths, to the number of strikes, and, if $\rho\ne0$, to the number of strikes that the price can reach in one step. The memory is that of $M$ vectors of length $K+1$.
+
+\paragraph{Faster versions.} Section~\ref{ssec:fast} describes two faster versions for $\rho\ne0$. The \emph{fast version} uses the integral of the squared volatility over the current step. If the volatility is a function of one or two Markov factors, the \emph{factor grid} replaces the simulated paths by the values of the factors on a grid. Both versions match the calls exactly for $|\rho|<1$, by Proposition~\ref{prop:fast}. We have no proof of their convergence for $\rho\ne0$, and the evidence is numerical.
+
+\subsection{What is guaranteed}\label{ssec:results}
+
+\paragraph{The calls.} We say that the call prices are \emph{strictly free of arbitrage} on the grid if $S(0)$ is an interior strike and if, for every $n$ and every interior strike, $C^{n+1}_k>C^n_k$ and $m^{n+1}_k>0$.
+
+\begin{mainresult}
+\begin{theorem}[Exact calls]\label{thm:exact}
+Suppose that the call prices are strictly free of arbitrage on the grid and that $|\rho|\le0.98$. For every number of paths $M\ge1$, all volatility paths, all weights, and every time step, step~1 of the algorithm has exactly one solution, all the distributions $q_j^n$ are nonnegative, and
+\[
+\sum_{j=1}^M\pi_j\,q_j^n=m^n\qquad\text{exactly, for every }n.
+\]
+All the calls of the grid therefore have their market prices.
+\end{theorem}
+\end{mainresult}
+
+\paragraph{The leverage function.} The calls are exact even for a small $M$, but the leverage function and the exotic prices are not. The next theorem describes their limits.
+
+\begin{mainresult}
+\begin{theorem}[Convergence and existence]\label{thm:convergence}
+Suppose that $A_t>0$ for almost every $t$, that $\EE\big[\int_0^TA_t\,dt\big]<+\infty$, and that $|\rho|\le0.98$. Let the paths be independent with equal weights, and let the calls be given by the implicit scheme of a local volatility $\sigma$ that is bounded above and below, with two bounded derivatives in $\log s$, and piecewise continuous in $t$. Let $M\to+\infty$ and refine the grid. If $\rho\ne0$, suppose also that
+\[
+M\,h^{3/2}\to+\infty\qquad\text{and}\qquad\frac1{\sqrt h}\,\max_k\frac{h_k}{S_k}\to0 .
+\]
+Then the computed leverage functions approach the set of the leverage functions of calibrated models. In particular, a calibrated model exists. If it is unique, the leverage function and the prices of bounded barrier, digital, and autocallable options converge in probability.
+\end{theorem}
+\end{mainresult}
+
+The volatility may be unbounded, it may come close to $0$, and no Markov property is needed. The initial price is known. The precise statement, with the assumptions on the grid, is Theorem~\ref{thm:convgeneral}. For $\rho=0$, the number of paths and the time step are not related. For $\rho\ne0$, a practical rule is that the width of the grid does not exceed $0.3$ times the standard deviation of the price in one step. The correlation is then reproduced with a relative error of less than $1\,\%$.
+
+\begin{corollary}[Models used in practice]\label{cor:models}
+Theorem~\textup{\ref{thm:convergence}} applies to the following squared volatilities, for all values of their parameters.
+\begin{enumerate}
+\item[\textup{(i)}] The Heston model $dA_t=\kappa(\vartheta-A_t)\,dt+\nu\sqrt{A_t}\,dB_t$ with $\kappa,\vartheta,\nu>0$ and $A_0\ge0$, whether Feller's condition $2\kappa\vartheta\ge\nu^2$ holds or not.
+\item[\textup{(ii)}] The SABR model $A_t=\alpha_0^2\,e^{2\nu B_t-\nu^2t}$, and the Bergomi models $A_t=\xi(t)\,e^{G_t-\frac12\EE[G_t^2]}$, where $\xi>0$ is integrable and $G$ is a Gaussian process with finitely many Ornstein--Uhlenbeck factors.
+\item[\textup{(iii)}] The rough Bergomi model, where $G_t=\nu\sqrt{2H}\int_0^t(t-u)^{H-1/2}\,dB_u$ with $H\in\oointerval0{\frac12}$.
+\end{enumerate}
+\end{corollary}
+\begin{proof}
+In all cases, $\EE[A_t]$ is integrable on $[0,T]$. In (ii) and (iii), $A_t>0$. In (i), $A_t$ is a multiple of a random variable with a noncentral chi-square distribution~\cite{CoxIR1985}, which has a density, so $A_t>0$ almost surely for every $t>0$. The conditional mean of the integral over a step is explicit and positive, also if $A_0=0$. If several Brownian motions drive the factors, $B$ is the normalized combination that is correlated with the price.
+\end{proof}
+
+\paragraph{Uniqueness.} If several calibrated models existed, two runs of the algorithm could give different exotic prices. For a known initial price and a capped volatility with one factor, Rubtsov~\cite{Rubtsov2026a} proves the uniqueness if the largest volatility is at most $\frac{27}4$ times the smallest. Together with Theorem~\ref{thm:convergence}, this gives the convergence of exotic prices for a model that can be used in practice.
+
+\begin{corollary}[Convergence of exotic prices]\label{cor:exoticconv}
+Let the initial price be known, let $|\rho|\le0.98$, and let $\sqrt{A_t}=f(t,Y_t)$ with one diffusion factor $Y$ that satisfies the assumptions of~\textup{\cite[Theorem~2.3]{Rubtsov2026a}}, in particular $0<\sup f(t,\cdot)\le\frac{27}4\,\inf f(t,\cdot)$ for every $t$. Then, under the conditions of Theorem~\textup{\ref{thm:convergence}} on $M$, $h$, and the grid, the leverage function of the algorithm and the prices of bounded barrier, digital, and autocallable options converge in probability to those of the unique calibrated model.
+\end{corollary}
+
+For example, a one-factor Bergomi model whose volatility is capped smoothly between $8\,\%$ and $54\,\%$ is covered. Theorem~\ref{thm:unique} proves the uniqueness for several capped factors and every ratio between the bounds of the volatility. It requires that the initial price is random with a regular density, or that the volatility does not depend on the factors at $t=0$. In the other cases, uniqueness is not known. Both results rely on recent preprints of Rubtsov.
+
+\paragraph{The size of the error.} For $\rho=0$ and a bounded volatility, on a corridor $\mathsf I$ of prices with reflection at the ends, we also bound the error. Let $\hat V$ be the function $V$ computed by the algorithm.
+
+\begin{theorem}[Rate of convergence]\label{thm:rate}
+Assume \textup{(R1)}--\textup{(R3)} of Section~\textup{\ref{sec:rate}}: $\rho=0$, $0<A_-\le A_t\le A_+$, the conditional densities of the exact model given the volatility are bounded above and below with three bounded derivatives, and the volatility has the regularity $\beta\in\mathopen{]}0,1\mathclose{]}$ in time. If the paths are independent with equal weights, then
+\[
+\EE\Big[\sum_{n\ge1}h\,\big\|\hat V^n-V(t_n,\cdot)\big\|_{L^2(\mathsf I)}^2\Big]^{1/2}\le C\,\Big(\frac1{\sqrt M}+h^\beta+\Delta s^2\Big),
+\]
+where $C$ does not depend on $M$, $h$, or the width $\Delta s$ of the grid.
+\end{theorem}
+
+\begin{theorem}[Exotic options]\label{thm:exotics}
+Under the assumptions of Theorem~\textup{\ref{thm:rate}}, price options with the interpolated leverage function $\sigma/\sqrt{\hat V}$ and new independent volatility paths. The root mean square error of the price is at most
+\begin{enumerate}
+\item[\textup{(i)}] $C\,(M^{-1/2}+h^\beta+\Delta s^2)$ for barrier options whose payoff is regular and vanishes on the barrier, and for Asian options, lookback options, and cliquets;
+\item[\textup{(ii)}] $C\,(M^{-1/2}+h^\beta+\Delta s^2)^{2/3}$ for digital options, autocallable notes, and barrier options whose payoff does not vanish on the barrier.
+\end{enumerate}
+\end{theorem}
+
+The exponent is $\beta=1$ for a bounded It\^o semimartingale with bounded drift, and can be $\beta=H$ for a bounded Lipschitz function of a Riemann--Liouville Gaussian process. Theorem~\ref{thm:exotics} bounds the error that comes from the leverage function. The time step and the number of paths of the pricing method add their own errors. Section~\ref{sec:exotics} also bounds the price error by the error of a leverage function that comes from any other method, and it shows that the exponent $\frac23$ cannot be improved in this generality. The assumptions of the last two theorems are restrictive. They exclude a correlation, an unbounded volatility, and a known initial price, and the price is reflected at the ends of a bounded corridor. In these cases, Theorem~\ref{thm:convergence} gives the convergence without a rate, and the errors of Section~\ref{sec:numerics} are measured, not proved. Table~\ref{tab:guarantees} compares our results with those of other papers, model by model.
+
+\begin{table}[p]
+\centering\small
+\caption{Who proves what. \us means that the result is proved in this paper. The other results are the state of the art, credited to the papers in brackets, and ``open'' means that we know of no proof. Our existence and convergence results require $|\rho|\le0.98$ and a known initial price. The existence theorems of the other papers hold for $|\rho|<1$, and most of them also for a random initial price. A capped volatility is a smooth function of the factors, or of a rough process, with values between two positive constants. A random price has a regular density. If the calibrated model is not known to be unique, convergence means that every limit of the algorithm is a calibrated model.}\label{tab:guarantees}
+\medskip
+\setlength{\tabcolsep}{3.8pt}
+\renewcommand{\arraystretch}{1.15}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\begin{tabular}{@{}L{22mm}L{36mm}L{27mm}L{39mm}L{25mm}@{}}
+\toprule
+Volatility & Existence of a calibrated model & Exact calls and calibrated limits & Uniqueness & Error bound for the leverage function\\
+\midrule
+Heston & \us. With Feller's condition: Dufetelle~\cite{Dufetelle2026,Dufetelle2026c}. Without it: Liu~\cite{Liu2026}, Dufetelle~\cite{Dufetelle2026d} & \us & Open & Open\\
+\addlinespace
+SABR, Bergomi with one factor & \us. Dufetelle~\cite{Dufetelle2026,Dufetelle2026c}, Liu~\cite{Liu2026} & \us & Open & Open\\
+\addlinespace
+Bergomi with several factors & \us. Liu~\cite{Liu2026} & \us & Open & Open\\
+\addlinespace
+Rough Bergomi & \us. Liu~\cite{Liu2026} & \us & Open & Open\\
+\addlinespace
+Capped, one factor & \us. Dufetelle~\cite{Dufetelle2026}, Rubtsov~\cite{Rubtsov2026a}, Friz and Reisinger~\cite{FrizReisinger2026} & \us. On a lattice: Friz and Reisinger~\cite{FrizReisinger2026} & Known price: Rubtsov~\cite{Rubtsov2026a} if the largest volatility is at most $\frac{27}4$ times the smallest, and \us if the volatility is flat at $t=0$, otherwise open. Random price: Rubtsov~\cite{Rubtsov2026b} & \us for $\rho=0$, a random price, and a regular model\\
+\addlinespace
+Capped, several factors & \us & \us & If each factor is capped, with an estimate of Rubtsov~\cite{Rubtsov2026b}: \us for a random price, or if the volatility is flat at $t=0$. Otherwise open & \us, as above\\
+\addlinespace
+Capped, rough & \us & \us & Open & \us, as above\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Numerical comparison.} Section~\ref{sec:numerics} compares elapsed time at common accuracy thresholds for the leverage, using several numerical references. On the EURO STOXX~50 data we report the error on the original quotes separately from the residual on the fitted grid. Both diagnostics concern a fixed model, target and evaluation procedure.
+
+\subsection{Earlier work}\label{ssec:related}
+
+\paragraph{Existence and uniqueness.} For volatilities that are functions of a Markov factor, partial results were obtained by Abergel and Tachet~\cite{AbergelTachet2010} for a short time, by Jourdain and Zhou~\cite{JourdainZhou2020} for finitely many volatility levels under an algebraic condition, by Lacker, Shkolnikov, and Zhang~\cite{LackerSZ2020} for stationary solutions, and by Djete~\cite{Djete2026} and Mustapha~\cite{Mustapha2024}. In recent preprints, Dufetelle~\cite{Dufetelle2026,Dufetelle2026c,Dufetelle2026d} proves weak existence for one diffusion factor, including the Heston, SABR, and one-factor Bergomi models, and then the Heston model without Feller's condition. Rubtsov~\cite{Rubtsov2026a,Rubtsov2026b} proves strong existence for bounded volatilities with one nondegenerate factor or finitely many levels, and uniqueness under the conditions given in Table~\ref{tab:guarantees}. For several factors of Bergomi type, the existence is due to Liu~\cite{Liu2026}. For volatilities without a Markov property, Liu~\cite{Liu2026} proves the existence for the rough Bergomi model with $|\rho|<1$, and his method also gives the Heston model without Feller's condition, by a closure theorem for exactly calibrated approximations. The existence part of Theorem~\ref{thm:convergence} covers every volatility with $A_t>0$ and $\EE\big[\int_0^TA_t\,dt\big]<+\infty$, for $|\rho|\le0.98$ and a known initial price. Its proof is different, since the approximation is the algorithm itself. Theorem~\ref{thm:unique} extends Rubtsov's uniqueness theorem to several factors, whose noise may be degenerate.
+
+\paragraph{Algorithms.} In practice, the leverage function is computed by the particle method of Guyon and Henry-Labord\`ere~\cite{GuyonHL2011}, by finite differences for the joint density~\cite{RenMadanQian2007,WynsHout2017}, or by bins~\cite{VanDerStoep2014}. Wyns and in~'t~Hout~\cite{WynsHout2017} choose the finite differences such that the calls are those of the local volatility model on the same grid, exactly before the discretization in time. Muguruza~\cite{Muguruza2019} replaces the kernel by the conditional densities of the last time step. Lucic~\cite{Lucic2026} and Brigo and Lucic~\cite{BrigoLucic2026} propagate one conditional density for each path of the volatility and average these densities in the leverage function. This idea is therefore not new. For uncorrelated volatilities with finitely many levels, the implicit step that preserves the density of the price is due to Rubtsov~\cite{Rubtsov2026a}, and it also appears in Dufetelle's monograph~\cite{Dufetelle2026b}. An increasing map that restores a marginal distribution is used by Beiglb\"ock et al.~\cite{Beiglboeck2026}, whose construction gives martingale bridges with exact prescribed marginals. Their Appendix~A also gives a strong path rate of order one half for a specified smooth target with a regular start. Friz and Reisinger~\cite{FrizReisinger2026} construct a Markov chain on a lattice for one bounded factor, with $|\rho|<1$, and prove its convergence along subsequences. Bayer et al.~\cite{BayerBHS2026} iterate on the leverage function. We add the uniqueness of the implicit step at every volatility ratio, the treatment of the correlation in step~2, which keeps the mean over the noise exact, and the convergence for simulated paths of a general volatility. The combination of simulated volatility paths with a partial differential equation for the price is classical when the leverage function is given~\cite{LoeperPironneau2009,DangJM2015,CozmaReisinger2017}.
+
+\paragraph{Error bounds.} For the particle method, Friz, Jourdain, Wagenhofer, and Zhou~\cite{FrizJWZ2025} prove a bound of order $N^{-1/2}$ in the number $N$ of particles for the distribution of the price, with a constant that is exponential in the inverse of the time step. Reisinger and Tsianni~\cite{ReisingerTsianni2025} and Bayer, Belomestny, Butkovsky, and Schoenmakers~\cite{BayerBBS2024} study regularized equations. We are not aware of an earlier error bound for the leverage function of~\eqref{eq:lsv} with a constant that does not depend on the discretization.
+
+\FloatBarrier
+\subsection{Structure of the proofs}\label{ssec:structure}
+
+Section~\ref{sec:exact} proves that the calls are exact. The mean density of an implicit step is known in advance, and this excludes a second solution. Section~\ref{sec:compact} contains the main estimate. The limit of the leverage functions cannot be taken with weak convergence. We show that the functions $V$ computed by any exactly calibrated scheme are close, on average over short periods, to functions that are smooth in the price. The reason is that the energy of the classes of volatility is dissipated at a rate that controls the distance between $V$ and a smooth reference. Section~\ref{sec:convergence} applies this to the algorithm and identifies the limit. Section~\ref{sec:unique} treats uniqueness. In Section~\ref{sec:rate}, the same energy, with the exact densities as the reference, gives the error bound, and Section~\ref{sec:exotics} deduces the error of exotic prices. Section~\ref{sec:numerics} contains the numerical results. Figure~\ref{fig:scheme} shows how the results depend on each other.
+
+\begin{figure}[ht]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\fontsize{8.3}{10.1}\selectfont,
+  execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000},
+  box/.style={draw=black!50, rounded corners=3pt, align=center, inner sep=3.5pt, minimum height=11mm, text width=42mm},
+  analytic/.style={box, fill=green!12!white},
+  literature/.style={box, fill=black!13},
+  result/.style={box, draw=black, very thick, fill=green!7!white},
+  dependency/.style={-{Stealth[length=2mm]}, black!65, thick, rounded corners=3pt}
+]
+\node[analytic] (grid) at (0,0) {\textbf{One implicit step}\\ Exactly one solution\\ Proposition~\ref*{prop:grid}};
+\node[result] (exact) at (10.6,0) {\textbf{Exact calls}\\ Every number of paths\\ Theorem~\ref*{thm:exact}};
+\node[analytic] (class) at (0,-1.8) {\textbf{Classes of volatility}\\ Algebraic inequality\\ Lemmas~\ref*{lem:algebra}--\ref*{lem:select}};
+\node[analytic] (compact) at (5.3,-1.8) {\textbf{Compactness}\\ Every calibrated scheme\\ Theorem~\ref*{thm:compact}};
+\node[result] (conv) at (10.6,-1.8) {\textbf{Convergence, existence}\\ $A_t>0$ integrable, $|\rho|\le0.98$\\ Theorems~\ref*{thm:convergence} and~\ref*{thm:convgeneral}};
+\node[analytic] (cov) at (5.3,-3.6) {\textbf{Limit of the algorithm}\\ Noise, trajectories, correlation\\ Lemmas~\ref*{lem:dens}--\ref*{lem:covariance}};
+\node[literature] (rub) at (0,-5.4) {\textbf{Equicontinuity}\\ Proposition~4.2 of~\cite{Rubtsov2026b}};
+\node[result] (uni) at (10.6,-5.4) {\textbf{Uniqueness}\\ Capped factor models\\ Theorem~\ref*{thm:unique}};
+\node[analytic] (ratedet) at (5.3,-7.2) {\textbf{Error for given paths}\\ Theorem~\ref*{thm:ratedet}};
+\node[result] (rate) at (10.6,-7.2) {\textbf{Rate of convergence}\\ $\rho=0$, bounded volatility\\ Theorem~\ref*{thm:rate}};
+\node[analytic] (pay) at (5.3,-9.0) {\textbf{Price error}\\ For any leverage function\\ Propositions~\ref*{prop:regularpayoff}--\ref*{prop:lipschitz}};
+\node[result] (exo) at (10.6,-9.0) {\textbf{Exotic options}\\ Barriers, autocallables\\ Theorem~\ref*{thm:exotics}};
+\begin{scope}[on background layer]
+\draw[dependency] (grid)--(exact);
+\draw[dependency] (class)--(compact);
+\draw[dependency] (compact)--(conv);
+\draw[dependency] (compact)--(cov);
+\draw[dependency] (cov.east)--(conv.south west);
+\draw[dependency] (exact)--(conv);
+\draw[dependency] (rub)--(uni);
+\draw[dependency] (ratedet)--(rate);
+\draw[dependency] (rate)--(exo);
+\draw[dependency] (pay)--(exo);
+\end{scope}
+\end{tikzpicture}}
+\caption{Dependence of the results. Thick frames mark the results of the paper, and the gray box is a result from the literature. Each arrow points from a statement to a result whose proof uses it.}\label{fig:scheme}
+\end{figure}
+
+
+
+\section{The calls are exact for every number of paths}\label{sec:exact}
+
+This section proves Theorem~\ref{thm:exact}. We first show that the calibration step has exactly one solution, for every ratio between the volatilities of the paths. We then check that the noise and the correction preserve the calls.
+
+\subsection{One implicit step}
+
+Let $\mathcal D$ be a real square matrix such that
+\begin{enumerate}
+\item[\textup{(D1)}] its entries outside the diagonal are nonnegative and it is irreducible;
+\item[\textup{(D2)}] the sum of each of its columns is nonpositive.
+\end{enumerate}
+Products and quotients of vectors are taken entry by entry. Let $\pi_j>0$ be weights of sum $1$, let $I_j>0$, and let $p_j\ge0$ be vectors, not all of them zero, for $1\le j\le M$. We look for a vector $V$ with positive entries and for vectors $q_j\ge0$ such that
+\begin{equation}\label{eq:gridstep}
+q_j-\mathcal D\Big[\frac{I_j\,q_j}V\Big]=p_j\quad(1\le j\le M),\qquad V=\frac{\sum_j\pi_jI_jq_j}{\sum_j\pi_jq_j} .
+\end{equation}
+
+\begin{proposition}\label{prop:grid}
+Under \textup{(D1)} and \textup{(D2)}, the system~\eqref{eq:gridstep} has exactly one solution with $\sum_j\pi_jq_j>0$. The mean $\mu\defeq\sum_j\pi_jq_j$ is the solution of $\mu-\mathcal D\mu=\sum_j\pi_jp_j$, and it does not depend on the numbers $I_j$.
+\end{proposition}
+\begin{proof}
+\emph{Mean.} By the definition of $V$, $\sum_j\pi_jI_jq_j/V=\mu$. Multiplying the first equation by $\pi_j$ and summing gives $\mu-\mathcal D\mu=\sum_j\pi_jp_j$. The matrix $\mathrm{Id}-\mathcal D$ is a nonsingular M-matrix, so $\mu$ is unique.
+
+\emph{Reformulation.} Set $g_j\defeq I_jq_j/V$ and $\mathcal B_j(V)\defeq\operatorname{diag}(V/I_j)-\mathcal D$. Then~\eqref{eq:gridstep} is equivalent to $\mathcal B_j(V)\,g_j=p_j$ and $\sum_j\pi_jg_j=\sum_j\pi_jq_j$. The transpose of $\mathcal B_j(V)$ has nonpositive entries outside the diagonal and positive row sums, and it is irreducible. Hence all the entries of $\mathcal B_j(V)^{-1}$ are positive~\cite[Chapter~6]{BermanPlemmons1994}.
+
+\emph{Existence.} For $V>0$, set $q_j(V)\defeq\frac V{I_j}\,\mathcal B_j(V)^{-1}p_j\ge0$. Each component of the continuous map $V\mapsto(\sum_j\pi_jI_jq_j(V))/(\sum_j\pi_jq_j(V))$ lies between $\min_j I_j$ and $\max_j I_j$. By Brouwer's theorem, it has a fixed point among these vectors, and a fixed point is a solution.
+
+\emph{Uniqueness.} Let $(V,(q_j))$ and $(V',(q_j'))$ be two solutions with the fluxes $g_j$ and $g_j'$, and set $\omega\defeq V'-V$. Subtracting $\mathcal B_j(V')g_j'=p_j$ from $\mathcal B_j(V)g_j=p_j$ gives $\mathcal B_j(V)(g_j-g_j')=\omega g_j'/I_j$. Since $\sum_j\pi_jg_j=\mu=\sum_j\pi_jg_j'$, we obtain
+\[
+\mathcal Q\,\omega=0,\qquad\mathcal Q\defeq\sum_j\frac{\pi_j}{I_j}\,\mathcal B_j(V)^{-1}\operatorname{diag}(g_j') .
+\]
+It remains to show that $\mathcal Q$ is nonsingular. Its entries are positive, because $\sum_j\pi_jg_j'=\mu>0$. By the definition of $\mathcal B_j(V)$, $-\mathcal D\,\mathcal B_j(V)^{-1}=\mathrm{Id}-\operatorname{diag}(V/I_j)\,\mathcal B_j(V)^{-1}$, and therefore
+\[
+\mathcal N\defeq-\mathcal D\,\mathcal Q=\operatorname{diag}\Big(\sum_j\frac{\pi_jg_j'}{I_j}\Big)-\operatorname{diag}(V)\sum_j\frac{\pi_j}{I_j^2}\,\mathcal B_j(V)^{-1}\operatorname{diag}(g_j') .
+\]
+The entries of $\mathcal N$ outside the diagonal are negative. Let $-c_k\le0$ be the sum of the column $k$ of $\mathcal D$. The sum of the column $l$ of $\mathcal N$ is $\sum_kc_k\mathcal Q_{kl}$. If $c\ne0$, these sums are positive, so the transpose of $\mathcal N$ is strictly diagonally dominant, and $\mathcal N$ and $\mathcal Q$ are nonsingular. If $c=0$, the columns of $\mathcal N$ have the sum zero. By the Perron--Frobenius theorem, the kernel of $\mathcal N$ is spanned by a vector $\omega_+$ with positive entries. If $\mathcal Q\omega=0$, then $\mathcal N\omega=0$ and $\omega=\theta\omega_+$ for a real number $\theta$. Since $\mathcal Q\omega_+$ has positive entries, $\theta=0$.
+
+Hence $\omega=0$, and then $g_j=g_j'$ and $q_j=q_j'$.
+\end{proof}
+
+The reason for the uniqueness is that the mean density is known in advance. A difference between two solutions would have a constant sign, and this would change the mean.
+
+\subsection{Proof of Theorem~\ref{thm:exact}}\label{ssec:proofexact}
+
+The matrix $\mathrm D_2$ is symmetric and its rows have the sum zero. For every $g$, $\sum_k(\mathrm D_2g)_k=0$, and $\sum_kS_k(\mathrm D_2g)_k=g_0-g_K$. By~\eqref{eq:masses}, $m^n$ has the total mass $1$ and the mean $S(0)$, and $m^{n+1}-m^n=\mathrm D_2[C^{n+1}-C^n]$. We argue by induction and assume that the $q_j^n\ge0$ are probability vectors with $\sum_j\pi_jq_j^n=m^n$. This holds for $n=0$.
+
+\emph{Calibration.} Let $\Delta C\defeq C^{n+1}-C^n$, which vanishes at the two end strikes, and let $\mathrm D_2^\circ$ be the restriction of $\mathrm D_2$ to the interior strikes. The matrix $\mathcal D\defeq\mathrm D_2^\circ\operatorname{diag}(\Delta C/m^{n+1})$ satisfies~(D1) and~(D2), because $\Delta C>0$ and $m^{n+1}>0$ at the interior strikes. The distribution $m^n$ charges at least one interior strike, namely $S(0)$ for $n=0$. Let $(V,(\bar q_j))$ be the solution of~\eqref{eq:gridstep} with $p_j=q_j^n$ on the interior strikes. Since $m^{n+1}-\mathrm D_2^\circ[\Delta C]=m^n$, the mean of the solution is $m^{n+1}$. Hence $e\defeq\Delta C/(m^{n+1}V)$ satisfies~\eqref{eq:calstep} at the interior strikes, and with $e=0$ at the ends, the first equation in~\eqref{eq:calstep} defines the masses $\bar q_j$ at the end strikes, which are nonnegative. Conversely, every solution of~\eqref{eq:calstep} satisfies $\sum_j\pi_j\bar q_j=m^n+\mathrm D_2[\Delta C]=m^{n+1}$, so it comes from a solution of~\eqref{eq:gridstep}, and uniqueness follows from Proposition~\ref{prop:grid}. By the properties of $\mathrm D_2$, each $\bar q_j$ has the total mass $1$ and the same mean as $q_j^n$.
+
+\emph{Noise.} Let $\mathcal G_j\defeq\operatorname{diag}(e\,I_j)\,\mathrm D_2$. Then $\bar q_j=q_j^n\mathcal R_j$ for row vectors, with the transition matrix $\mathcal R_j=(\mathrm{Id}-\mathcal G_j)^{-1}$. The right-hand side of~\eqref{eq:noisestep} is nondecreasing in $k$ and equal to $1$ for $k=K$. Hence $\mathcal R_j^*$ is a transition matrix, and $q_j^*$ is nonnegative with the total mass $1$. If $z$ and $z'$ are independent standard normal variables, then $rz+\sqrt{1-r^2}\,z'$ is a standard normal variable, and $\EE[\mathcal N((y-rz)/\sqrt{1-r^2})]=\PP(rz+\sqrt{1-r^2}\,z'\le y)=\mathcal N(y)$. Since $z_j$ is a standard normal variable that is independent of the past,
+\begin{equation}\label{eq:identity}
+\EE\big[\mathcal R_j^*\mid\text{paths up to }t_n\big]=\mathcal R_j .
+\end{equation}
+The mean of $q_j^*$ over the noise of the step is therefore exactly $\bar q_j$.
+
+\emph{Correction.} The common transport is a stochastic matrix $\mathcal T$ with $\big(\sum_j\pi_jq_j^*\big)\mathcal T=m^{n+1}$. Hence the vectors $q_j^{n+1}=q_j^*\mathcal T$ are nonnegative, they have the total mass $1$, and $\sum_j\pi_jq_j^{n+1}=m^{n+1}$. The calls are obtained from these masses by summing~\eqref{eq:masses} twice, since they are known at the two ends.\qed
+
+\begin{remark}[Computing the step]\label{rem:computing}
+For a given $e$, the calibration step consists of $M$ independent tridiagonal systems. The update~\eqref{eq:update} uses the known mean $m^{n+1}$. For constant coefficients, it multiplies a perturbation of frequency $\xi$ by a factor that tends to $0$ as the variance of the step times $\xi^2$ tends to infinity, whereas this factor tends to $1$ if one divides $\Delta C$ directly by $\sum_j\pi_jI_j\bar q_j$. We have no proof that~\eqref{eq:update} converges from every starting point. By the proof of Proposition~\ref{prop:grid}, the Jacobian matrix of the step is nonsingular, so Newton's method is always available. If the iterations are stopped early, the correction of step~3 makes the calls exact again.
+\end{remark}
+
+\subsection{Two faster versions}\label{ssec:fast}
+
+For $\rho\ne0$, step~2 of the algorithm requires that the $I_j$ are known at the beginning of the step. The following version uses the integrals over the current step. It splits the step at the date $t_n^*\defeq t_n+\rho^2h$ into a part that is driven by the noise of the path and an independent part. Let $C^*$ be the market calls at this date and $m^*$ their masses~\eqref{eq:masses}. For each path, set
+\[
+J_j\defeq\rho^2\int_{t_n}^{t_{n+1}}A^j_t\,dt,\qquad Y_j\defeq\rho\int_{t_n}^{t_{n+1}}\sqrt{A^j_t}\,dB^j_t .
+\]
+
+\paragraph{Fast version.} In the first step, the price is known, and the leverage function is taken constant. The distribution of $\log S_{t_1}$ given the path is then normal. We compute its masses on the strikes and apply step~3. In the step from $t_n$ to $t_{n+1}$ with $n\ge1$:
+\begin{enumerate}
+\item[\textup{(a)}] \emph{Noise.} Compute the leverage function of the first part,
+\[
+\lambda^2(S_k)=\frac{h_{k-1}+h_k}{S_k^2}\cdot\frac{C^*_k-C^n_k}{\sqrt{m^n_k\,m^*_k}}\cdot\frac{\sum_j\pi_j\,q_j^n(k)}{\sum_j\pi_j\,J_j\,q_j^n(k)}\qquad(0<k<K),
+\]
+with the values of the neighboring strikes at the two ends. In the variable $x=\log s$, move the distribution of path $j$ by the map $x\mapsto x+\lambda Y_j-\frac12\lambda^2J_j+\frac12\lambda\lambda'\,(Y_j^2-J_j)$, where $\lambda'=d\lambda/dx$. The map is applied to the midpoints between the strikes, where the distribution functions are known. Their images are kept in increasing order, and the distribution functions are interpolated by monotone cubic polynomials. Then apply step~3 of the algorithm with $m^*$ in place of $m^{n+1}$. In the programs, a first approximation of this transport is applied before the interpolation, which reduces the numerical diffusion.
+\item[\textup{(b)}] \emph{Calibration.} Apply step~1 with $C^*$ in place of $C^n$ and $(1-\rho^2)\int_{t_n}^{t_{n+1}}A^j_t\,dt$ in place of $I_j$, with two iterations of~\eqref{eq:update}. Then apply step~3.
+\end{enumerate}
+The strikes may change from one date to the next. We place them at quantiles of the market distribution. For $\rho=0$, part~(a) is only a change of strikes. If the strikes are fixed and the first step is that of Section~\ref{ssec:algo}, the fast version is then the algorithm itself with two iterations followed by the correction.
+
+\paragraph{Factor grid.} Suppose that $A_t$ is a function of $t$ and of one or two Markov factors. The paths are replaced by the values $y_i$ of the factors on a grid, and $q_i(k)$ is the probability that the factors are at $y_i$ and the price is at $S_k$. The weights are $\pi_i=1$. In part~(a), the distribution $q_i$ is sent to each value $y_{i'}$ with the transition probability of the factors, and it is moved with the values of $Y$ and $J$ that belong to the transition from $y_i$ to $y_{i'}$. In part~(b), the integral is replaced by its mean given the value of the factors at the end of the step. No random number is used.
+
+\begin{proposition}\label{prop:fast}
+Let $|\rho|<1$, and suppose that the market calls at the dates $t_n$ and $t_n^*$ are strictly free of arbitrage on the strikes. In the fast version and in the factor grid, all the distributions are nonnegative, their weighted sum has the total mass $1$, and all the calls of the grid have their market prices at every date $t_n$. This holds for every number of iterations in part~\textup{(b)}.
+\end{proposition}
+\begin{proof}
+After the first step, the distributions are nonnegative with the mean $m^1$, by step~3. In part~(a), each distribution is replaced by its image under a map, or by a mixture of such images, and the interpolated distribution functions are nondecreasing. The masses remain nonnegative, and their weighted sum keeps its total. Step~3 gives them the mean $m^*$. In part~(b), for every $e\ge0$ with $e_0=e_K=0$, the matrix $\mathrm{Id}-\mathrm D_2\operatorname{diag}(e\,I_j)$ is a nonsingular M-matrix whose columns have the sum $1$. Its inverse has nonnegative entries, and its columns have the sum $1$. Hence every iteration keeps the masses nonnegative and preserves their totals, and step~3 gives them the mean $m^{n+1}$. The calls follow from the masses as in the proof of Theorem~\ref{thm:exact}.
+\end{proof}
+
+The proof of Section~\ref{sec:convergence} does not apply to part~(a), because the price moves there before the leverage function of the new date is known.
+
+\begin{remark}\label{rem:anymethod}
+Step~3 can complete any method that computes nonnegative masses $\tilde q_j$ with $\sum_{j,k}\pi_j\tilde q_j(k)=1$, where $j$ is a path or a value of the volatility factors. After the common increasing transport to $m^{n+1}$, the weighted sum of the distributions is $m^{n+1}$, and the calls of the grid are exact. For example, a finite difference method for the joint density has small errors in the calls because of the discretization in time, and step~3 removes them. Section~\ref{sec:numerics} tests this combination.
+\end{remark}
+
+\section{Compactness of the leverage functions}\label{sec:compact}
+
+This section contains the main estimate of the paper. It applies to every scheme whose steps are calibrated exactly. In Section~\ref{sec:convergence}, it is applied to the algorithm with $M$ simulated paths, and to the same algorithm with infinitely many paths, which gives the existence theorem.
+
+\subsection{Calibrated schemes}\label{ssec:schemes}
+
+\paragraph{Grid.} The strikes are $0<S_0<\dots<S_K$. We set $h_k\defeq S_{k+1}-S_k$ and $w_k\defeq\frac12(h_{k-1}+h_k)$, with $h_{-1}=h_K\defeq0$. Densities are functions on the strikes, and distribution functions are functions on the intervals between two strikes. For $g$ on the strikes and $F$ on the intervals, we write
+\[
+\begin{aligned}[b]
+\partial g&\defeq\frac{g_{k+1}-g_k}{h_k},&\partial F&\defeq\frac{F_{k+1/2}-F_{k-1/2}}{w_k},\\[2pt]
+\int g\,ds&\defeq\sum_kw_kg_k,&\int F\,ds&\defeq\sum_kh_kF_{k+1/2}.
+\end{aligned}
+\]
+Hence $\int g\,\partial F\,ds=-\int F\,\partial g\,ds$ for functions with a compact support in $\oointerval{S_0}{S_K}$. The masses $q$ on the strikes have the density $q_k/w_k$, and $(\mathrm D_2g)_k=w_k(\partial\partial g)_k$. We write $\|\cdot\|_{\mathcal K}$ for the norm of $L^2(\mathcal K)$, where $\mathcal K$ is a compact subset of $\oointerval0{+\infty}$. Along the sequences considered below, $S_0\to0$, $S_K\to+\infty$, the mesh $\Delta\defeq\max_kh_k/S_k$ tends to $0$, and the ratios $h_k/h_{k-1}$ stay in a compact subset of $\oointerval0{+\infty}$.
+
+\paragraph{Scheme.} A scheme with time step $h$ consists, for $0\le n<T/h$, of increasing $\sigma$-fields $\mathcal H_n\subset\mathcal F_n$, of $\mathcal F_n$-measurable random variables $X_n$, with values in the grid, and $A_n>0$, of random variables $\bar X_{n+1}$ with values in the grid, and of positive functions $V_n$ and $\mathsf a_n$ on the grid. The function $V_n$ is $\mathcal H_n$-measurable, and $\mathsf a_n$ is not random. The $\sigma$-field $\mathcal H_n$ is the \emph{environment}, that is, the randomness on which the leverage function may depend. The variable $\bar X_{n+1}$ is the price predicted at the beginning of the step, and $X_{n+1}$ is the price at its end. For a bounded $\mathcal F_n$-measurable variable $Y\ge0$, set
+\begin{gather*}
+F(s)\defeq\EE\big[Y\mathbf 1_{\{X_n\le s\}}\mid\mathcal H_n\big],\qquad\bar F^+(s)\defeq\EE\big[Y\mathbf 1_{\{\bar X_{n+1}\le s\}}\mid\mathcal H_n\big],\\
+F^+(s)\defeq\EE\big[Y\mathbf 1_{\{X_{n+1}\le s\}}\mid\mathcal H_{n+1}\big],
+\end{gather*}
+and let $\bar Q$ and $\Phi$ be the densities of the measures $\EE[Y;\bar X_{n+1}\in\cdot\mid\mathcal H_n]$ and $\EE[Y\frac{A_n}{V_n(\bar X_{n+1})};\bar X_{n+1}\in\cdot\mid\mathcal H_n]$. The scheme is \emph{calibrated} if, for every $n$ and $Y$,
+\begin{enumerate}
+\item[\textup{(S)}] $\bar F^+-F=\frac h2\,\partial(\mathsf a_n\Phi)$;
+\item[\textup{(C)}] $V_n(\bar X_{n+1})=\EE[A_n\mid\bar X_{n+1},\mathcal H_n]$;
+\item[\textup{(P)}] given $\mathcal H_n$, the variables $X_n$ and $\bar X_{n+1}$ have the densities $p_n$ and $p_{n+1}$, which are not random;
+\item[\textup{(N)}] $F^+=\bar F^++N+D$, where $\EE[N\mid\mathcal H_n]=0$ and $\bar F^++N$ takes its values in $[0,1]$ if $Y\le1$.
+\end{enumerate}
+Property~(S) says that the predicted step is an implicit Euler step for every class of trajectories, (C) is the calibration, and (P) says that the calls are exact. In~(N), $N$ is the effect of the simulated noise and $D$ that of the correction. If the leverage function does not depend on any simulated noise, then $\bar X_{n+1}=X_{n+1}$ and $N=D=0$.
+
+We consider a sequence of calibrated schemes with $h\to0$ and make the following assumptions. All the suprema are taken along the sequence.
+\begin{enumerate}
+\item[\textup{(H1)}] $\sup h\sum_n\big(\EE[A_n\mathbf 1_{\{A_n>R\}}]+\PP(A_n<\frac1R)\big)\to0$ as $R\to+\infty$.
+\item[\textup{(H2)}] The limit superior of $\max_{0\le ih\le\delta}h\sum_n\EE[|A_{n+i}-A_n|]$ tends to $0$ as $\delta\to0$.
+\item[\textup{(H3)}] For all $\eps>0$ and compact $\mathcal K\subset\oointerval0{+\infty}$, there is a constant $C_{\eps,\mathcal K}$ such that, for $\eps\le nh\le T$, $C_{\eps,\mathcal K}^{-1}\le\mathsf a_n\le C_{\eps,\mathcal K}$ and $|\partial\mathsf a_n|,p_n\le C_{\eps,\mathcal K}$ on $\mathcal K$, and $\|\partial p_n\|_{\mathcal K}\le C_{\eps,\mathcal K}$. There is a continuous function $p:\mathopen{]}0,T\mathclose{]}\times\oointerval0{+\infty}\to\oointerval0{+\infty}$ with $\int p(t,s)\,ds=1$ such that $p_{\lfloor t/h\rfloor}\to p(t,\cdot)$ locally uniformly.
+\item[\textup{(H4)}] For $Y=\varphi(A_j)$ with $\varphi:\oointerval0{+\infty}\to[0,1]$ Lipschitz continuous, let $N^{j,n}$ and $D^{j,n}$ be the functions in~(N) at step $n\ge j$. For every compact $\mathcal K$, $\max_j\sum_{n\ge j}\EE\big[\|N^{j,n}\|_{\mathcal K}^2+\|D^{j,n}\|_{L^1(\mathcal K)}\big]\to0$.
+\end{enumerate}
+
+\begin{theorem}[Compactness]\label{thm:compact}
+Assume \textup{(H1)}--\textup{(H4)}, and set $V^h(t,\cdot)\defeq V_{\lfloor t/h\rfloor}$ and $\Gamma_n\defeq A_n/V_n(\bar X_{n+1})$.
+\begin{enumerate}
+\item[\textup{(i)}] The variables $\Gamma_n$ are uniformly integrable: $\sup h\sum_n\EE[\Gamma_n\mathbf 1_{\{\Gamma_n>R\}}]\to0$ as $R\to+\infty$.
+\item[\textup{(ii)}] The distributions of the functions $V^h$ are tight for the convergence in measure on compact subsets of $\oointerval0T\times\oointerval0{+\infty}$, and every limit in distribution $V$ satisfies $0<V<+\infty$ almost everywhere.
+\end{enumerate}
+\end{theorem}
+
+Part~(i) is what is needed to pass to the limit in the equation of the price. It follows from an elementary inequality, which requires no moment of $1/A_n$.
+
+\begin{lemma}\label{lem:ui}
+Let $A>0$ be integrable, let $\mathcal G$ be a $\sigma$-field, and set $\Gamma\defeq A/\EE[A\mid\mathcal G]$. For all $R,\eps>0$,
+\begin{equation}\label{eq:ui}
+\EE\big[\Gamma\,\mathbf 1_{\{\Gamma>R\}}\big]\le2\,\PP(A\le2\eps)+\frac1\eps\,\EE\big[A\,\mathbf 1_{\{A>R\eps\}}\big],\qquad\PP\big(\EE[A\mid\mathcal G]<\eps\big)\le2\,\PP(A\le2\eps) .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Let $G\defeq\{\EE[A\mid\mathcal G]<\eps\}$. By Markov's inequality, $\PP(A\le2\eps\mid\mathcal G)\ge\frac12$ on $G$, which gives the second bound. Since $\EE[\Gamma\mid\mathcal G]=1$, the contribution of $G$ to the first expectation is at most $\PP(G)$. Outside $G$, $\Gamma\le A/\eps$, and $\Gamma>R$ implies $A>R\eps$.
+\end{proof}
+
+Theorem~\ref{thm:compact}\,(i) follows from~\eqref{eq:ui} with $\mathcal G=\sigma(\bar X_{n+1})\vee\mathcal H_n$, by~(C) and~(H1): let $R\to+\infty$ and then $\eps\to0$. The rest of the section proves~(ii). The letter $C$ denotes a constant that does not depend on the element of the sequence and that may change from line to line. Set $\varsigma_0(\kappa)\defeq\sup h\sum_n\PP(A_n\le\kappa)$, which tends to $0$ as $\kappa\to0$. By~(C), (H1), and~\eqref{eq:ui},
+\begin{equation}\label{eq:moments4}
+h\sum_n\EE\big[A_n+V_n(\bar X_{n+1})\big]\le C,\qquad h\sum_n\PP\big(V_n(\bar X_{n+1})<\tfrac\kappa2\big)\le2\,\varsigma_0(\kappa).
+\end{equation}
+
+\subsection{The idea in the simplest case}\label{ssec:idea}
+
+Suppose that the squared volatility takes finitely many values $y_i$ and does not change after a date $t_0$. Let $Q_i$ be the density of the price on the event that the volatility is $y_i$, so that $\sum_iQ_i=p$ and $V=p^{-1}\sum_iy_iQ_i$. Let $u_i$ be smooth reference proportions with $\sum_iu_i=1$, close to $Q_i/p$ at the date $t_0$, and set $v\defeq\sum_iy_iu_i$. The energy is $\frac12\sum_i\int u_i^{-1}(F_i-G_i)^2ds$, where $F_i$ and $G_i$ are the distribution functions of $Q_i$ and $pu_i$. The flux of the class $i$ is $y_iQ_i/V$, and that of the reference is $y_ipu_i/v$. By the Cauchy--Schwarz inequality, the energy is dissipated at a rate of at least
+\begin{equation}\label{eq:coercive}
+\sum_i\frac{Q_i-pu_i}{u_i}\Big(\frac{y_iQ_i}V-\frac{y_ipu_i}v\Big)=\frac1V\sum_iy_iu_i\Big(\frac{Q_i}{u_i}-\frac{pV}v\Big)^2\ge\frac{p^2(V-v)^2}{V\,v^2\sum_iu_i/y_i} .
+\end{equation}
+The equality uses the calibration, and the inequality uses $\sum_iQ_i=p$. The dissipation therefore controls the distance between $V$, about which nothing is known, and the smooth function $v$. Since the energy is small at the date $t_0$, the function $V$ is close to a smooth function on a short period after $t_0$, and compactness follows. No regularity of $V$ and no Markov property is used. The next lemma is the version of~\eqref{eq:coercive} for a volatility that is only approximately constant in each class. The fixed weights $\pi_i$ prevent a division by $0$, and the last inequality treats the small values of the volatility separately.
+
+\begin{lemma}\label{lem:algebra}
+Let $I$ be a finite set and $y_i>0$ for $i\in I$. Let $(\tilde u_i)$ and $(\pi_i)$ be probability vectors with $\pi_i>0$ and $\sum_i\pi_iy_i\le3$, let $\theta\in\mathopen{]}0,\frac12\mathclose{]}$, and set $u_i\defeq(1-\theta)\tilde u_i+\theta\pi_i$ and $v\defeq\sum_iy_iu_i$. Let $p,\tilde p>0$ and $Q_i,\Phi_i\ge0$ with $\sum_iQ_i=\sum_i\Phi_i=p$, and set $U\defeq p^{-1}\sum_iy_iQ_i$. Then
+\begin{gather}
+\sum_i\frac{Q_i-\tilde p\,\tilde u_i}{u_i}\Big(\Phi_i-\frac{p\,y_iu_i}v\Big)\ge\sum_i\frac{Q_i\Phi_i}{u_i}-\frac{p^2U}v-\frac{6\theta p\tilde p}v ,\label{eq:alg1}\\
+\mathsf D\defeq\sum_i\frac{y_iQ_i^2}{u_i}-\frac{p^2U^2}v=\sum_iy_iu_i\Big(\frac{Q_i}{u_i}-\frac{pU}v\Big)^2 ,\label{eq:alg2}\\
+\frac pv\,|U-v|\le\Big(\frac{\mathsf D}\kappa\Big)^{1/2}+\sum_{i:\,y_i<\kappa}Q_i+\frac{pU}v\sum_{i:\,y_i<\kappa}u_i\qquad(\kappa>0) .\label{eq:alg3}
+\end{gather}
+\end{lemma}
+\begin{proof}
+Set $\hat\Phi_i\defeq p\,y_iu_i/v$. Then $\sum_i\hat\Phi_i=p$ and $\sum_iu_i^{-1}Q_i\hat\Phi_i=p^2U/v$. Since $\tilde u_i/u_i=(1-\theta)^{-1}(1-\theta\pi_i/u_i)$ and $\sum_i(\Phi_i-\hat\Phi_i)=0$,
+\[
+-\tilde p\sum_i\frac{\tilde u_i}{u_i}\big(\Phi_i-\hat\Phi_i\big)=\frac{\theta\tilde p}{1-\theta}\sum_i\frac{\pi_i}{u_i}\big(\Phi_i-\hat\Phi_i\big)\ge-\frac{\theta\tilde p}{1-\theta}\cdot\frac pv\sum_i\pi_iy_i\ge-\frac{6\theta p\tilde p}v ,
+\]
+which proves~\eqref{eq:alg1}. Expanding the square gives~\eqref{eq:alg2}. By the Cauchy--Schwarz inequality on the set $\{y_i\ge\kappa\}$,
+\[
+\Big(\sum_{y_i\ge\kappa}\Big(Q_i-\frac{pU}vu_i\Big)\Big)^2\le\mathsf D\sum_{y_i\ge\kappa}\frac{u_i}{y_i}\le\frac{\mathsf D}\kappa .
+\]
+The sum on the left equals $p(1-U/v)-\sum_{y_i<\kappa}(Q_i-\frac{pU}vu_i)$, which proves~\eqref{eq:alg3}.
+\end{proof}
+
+\subsection{Classes of volatility values}
+
+For $\eta\in\{\frac18,\frac19,\dots\}$ and $m\ge1$, let $y_i\defeq e^{i\eta}$ for $|i|\le m$, and set
+\[
+\varphi_i(y)\defeq\Big(1-\Big|\frac{\log y}\eta-i\Big|\Big)^+\quad(1\le|i|\le m),\qquad\varphi_0\defeq1-\sum_{1\le|i|\le m}\varphi_i .
+\]
+These functions are nonnegative and Lipschitz continuous, and their sum is $1$. If $\varphi_i(y)>0$ and either $i\ne0$ or $y\in[y_{-m},y_m]$, then $e^{-\eta}y_i\le y\le e^\eta y_i$. The class $0$ also collects the values outside $[y_{-m},y_m]$. For $j\le n$, let $F_i^{j,n}$ be the function $F$ of step $n$ for $Y=\varphi_i(A_j)$, and define $\bar F_i^{j,n+1}$, $\bar Q_i^{j,n+1}$, $\Phi_i^{j,n}$, $N_i^{j,n}$, and $D_i^{j,n}$ in the same way. By~(P) and~(C), $\sum_i\bar Q_i^{j,n+1}=\sum_i\Phi_i^{j,n}=p_{n+1}$. Since $F_i^{j,j}$ and the sum of the other classes are nondecreasing, the increments of $F_i^{j,j}$ are at most those of the distribution function of $p_j$, so $F_i^{j,j}$ is Lipschitz continuous on $\mathcal K$ with a constant $C_{\eps,\mathcal K}$ for $jh\ge\eps$. In convolutions, functions on the grid are interpolated linearly. The error is of order $\Delta$ for a fixed kernel. Let $\omega\in C_c^\infty(\oointerval{-1}1)$ be an even probability density, and $\omega_\lambda(s)\defeq\lambda^{-1}\omega(s/\lambda)$.
+
+\begin{lemma}[Short periods]\label{lem:types}
+For $\eps>0$ and compact $\mathcal K$ there is a constant $C_{\eps,\mathcal K}$ such that, for every class $i$ and every $\delta>0$,
+\[
+\limsup_{h\to0}\ \max_{jh\ge\eps,\;nh\le\delta}\EE\big[\|F_i^{j,j+n}-F_i^{j,j}\|_{\mathcal K}^2\big]\le C_{\eps,\mathcal K}\,\delta .
+\]
+\end{lemma}
+\begin{proof}
+Let $\zeta\in C_c^\infty(\oointerval0{+\infty})$ with $0\le\zeta\le1$ and $\zeta=1$ on $\mathcal K$. Fix $r>0$, and set $G\defeq\omega_r*F_i^{j,j}$, whose derivative is at most $C_{\eps,\mathcal K}$ on the support of $\zeta$. Set $d_k\defeq F_i^{j,k}-G$ and $\bar d_{k+1}\defeq\bar F_i^{j,k+1}-G$, which take their values in $[-1,1]$. By $\frac12a^2-\frac12c^2\le a(a-c)$, (S), and a summation by parts,
+\[
+\frac12\int\zeta\,\bar d_{k+1}^{\,2}\,ds-\frac12\int\zeta\,d_k^2\,ds\le-\frac h2\int\partial(\zeta\bar d_{k+1})\,\mathsf a_k\,\Phi_i^{j,k}\,ds\le C_{\eps,\mathcal K}\,h .
+\]
+Indeed, $\partial(\zeta\bar d_{k+1})\ge-C_{\eps,\mathcal K}$ because $\bar F_i^{j,k+1}$ is nondecreasing, and $\int\Phi_i^{j,k}ds\le1$. Since $\bar d_{k+1}$ is $\mathcal H_k$-measurable and $|d_{k+1}|,|\bar d_{k+1}+N_i^{j,k}|\le1$, (N) gives
+\[
+\EE\Big[\int\zeta\,d_{k+1}^2\,ds\Big]\le\EE\Big[\int\zeta\,\bar d_{k+1}^{\,2}\,ds\Big]+\EE\big[\|N_i^{j,k}\|_{\mathcal K_1}^2\big]+2\,\EE\big[\|D_i^{j,k}\|_{L^1(\mathcal K_1)}\big],
+\]
+where $\mathcal K_1$ is the support of $\zeta$. We sum over $k$ from $j$ to $j+n-1$ and use~(H4). Since $\|F_i^{j,j}-G\|_{\mathcal K_1}\le C_{\eps,\mathcal K}\,r$, the claim follows by letting $h\to0$ and then $r\to0$.
+\end{proof}
+
+\begin{lemma}[Selection]\label{lem:select}
+Set $\beta_i^h(t,\cdot)\defeq F_i^{j,j}$ with $j\defeq\lfloor t/h\rfloor$. There is a subsequence along which the functions $\beta_i^h$, for all $\eta$, $m$, and $i$, converge jointly in distribution in $L^2_{\mathrm{loc}}(\oointerval0T\times\oointerval0{+\infty})$ to random functions $G_i$. For almost every $t$, almost surely, $G_i(t,\cdot)$ has a density $g_i(t,\cdot)$ with $0\le g_i\le p$.
+\end{lemma}
+\begin{proof}
+For $r>0$ and $j'\defeq\lfloor(t+r)/h\rfloor$, write $\beta_i^h(t+r,\cdot)-\beta_i^h(t,\cdot)=(F_i^{j',j'}-F_i^{j,j'})+(F_i^{j,j'}-F_i^{j,j})$. The first difference is at most $C\,\EE[|A_{j'}-A_j|\mid\mathcal H_{j'}]$, since $\varphi_i$ is Lipschitz continuous. By~(H2) and Lemma~\ref{lem:types}, the translations of $\beta_i^h$ in $t$ are small in $L^2$, in the mean and uniformly along the tail of the sequence. The translations in $s$ are controlled by the Lipschitz bound. Since $0\le\beta_i^h\le1$, the distributions of $\beta_i^h$ are tight by the Fr\'echet--Kolmogorov criterion, and a diagonal argument gives the subsequence. The limits are nondecreasing in $s$, and their sum is the distribution function of $p(t,\cdot)$ by~(H3), so they have densities as claimed.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:compact}}
+
+It suffices to prove the tightness along a subsequence of an arbitrary subsequence, so we can use Lemma~\ref{lem:select}. Fix $\eps\in\oointerval0{\frac T4}$ and $\chi\in C_c^\infty(\oointerval0{+\infty})$ with $0\le\chi\le1$, and let $\mathcal K$ be a compact interval that is a neighborhood of the support of $\chi$. By~(H3), $c_0\le p_n\le c_0^{-1}$ on a neighborhood of $\mathcal K$ for $nh\in[\eps,T]$ and small $h$. The parameters are $\theta\in\mathopen{]}0,\frac12\mathclose{]}$, $\eta$, $m$, and $\delta\in\mathopen{]}0,\frac\eps2\mathclose{]}$. At the end, we choose first $\theta$ and $\eta$ small, then $m$ large, and then $\delta$ small. The time step and the mesh tend to $0$ before all of them. Constants denoted by $C_0$ do not depend on these parameters, and constants denoted by $C_1$ depend on $\theta$, $\eta$, and $m$, but not on $\delta$. Fix $\pi_i>0$ with $\sum_i\pi_i=1$, $\pi_0\ge\frac12$, and $\sum_i\pi_iy_i\le3$. For $t\in[\eps,T-\eps]$, let $j\defeq\lfloor t/h\rfloor$, and let $\mathcal I$ be the set of the integers $n$ with $j\le n<j+\lfloor\delta/h\rfloor$. We write
+\[
+\langle f\rangle\defeq\EE\Big[\int_\eps^{T-\eps}\frac h\delta\sum_{n\in\mathcal I}f\,dt\Big]
+\]
+for the average of a quantity $f$ that depends on $t$ and on $n\in\mathcal I$.
+
+\emph{Step 1: the reference.} We smooth the distribution functions at the date $t$ at the scale $\lambda\defeq\sqrt\delta$. On $\mathcal K$, define
+\[
+\tilde G_i\defeq\omega_\lambda*F_i^{j,j},\quad\tilde g_i\defeq\tilde G_i',\quad\tilde p\defeq\sum_i\tilde g_i,\quad u_i\defeq(1-\theta)\frac{\tilde g_i}{\tilde p}+\theta\pi_i,\quad v\defeq\sum_iy_iu_i,\quad\psi\defeq\frac{\chi^2\,v}{1+v} .
+\]
+By~(P), $\tilde p$ is a smoothing of $p_j$, so $c_0\le\tilde p\le c_0^{-1}$. The derivatives of $\psi/u_i$ and of $1/v$ are at most $C_1(1+\sum_i|\tilde g_i'|)$. For the limits $g_i$ of Lemma~\ref{lem:select}, let
+\[
+\bar\Theta(\lambda)^2\defeq\EE\Big[\int_\eps^{T-\eps}\max_i\sup_{|r|\le\lambda}\|g_i(t,\cdot+r)-g_i(t,\cdot)\|_{\mathcal K}^2\,dt\Big] .
+\]
+Since $0\le g_i\le p$, $\bar\Theta(\lambda)\to0$ as $\lambda\to0$ by dominated convergence. As $\omega$ is even, $\|(\omega_\lambda*g_i)'\|\le C_0\lambda^{-1}\sup_{|r|\le\lambda}\|g_i(\cdot+r)-g_i\|$ and $\|\omega_\lambda*G_i-G_i\|\le\lambda\sup_{|r|\le\lambda}\|g_i(\cdot+r)-g_i\|$. For fixed $\lambda$, the squared norms of $\tilde g_i'=\omega_\lambda''*\beta_i^h$ and of $\omega_\lambda*\beta_i^h-\beta_i^h$ are continuous functionals of $\beta_i^h$, so the convergence in distribution gives
+\begin{equation}\label{eq:reference}
+\limsup_{h\to0}\EE\Big[\int_\eps^{T-\eps}\|\tilde g_i'\|_{\mathcal K}^2\,dt\Big]\le\frac{C_0}{\lambda^2}\,\bar\Theta(\lambda)^2,\qquad\limsup_{h\to0}\EE\Big[\int_\eps^{T-\eps}\|\tilde G_i-F_i^{j,j}\|_{\mathcal K}^2\,dt\Big]\le\lambda^2\,\bar\Theta(\lambda)^2 .
+\end{equation}
+
+\emph{Step 2: energy.} We omit the superscript $j$. Set $\bar Y_{i,n+1}\defeq\bar F_{i,n+1}-\tilde G_i$ and $\mathcal E_n\defeq\frac12\sum_i\int\frac\psi{u_i}(F_{i,n}-\tilde G_i)^2ds$. The functions $\psi/u_i$ and $\tilde G_i$ are $\mathcal H_n$-measurable for $n\ge j$, and all the differences of distribution functions are at most $1$. As in the proof of Lemma~\ref{lem:types}, (N) and~(S) give
+\begin{equation}\label{eq:energystep}
+\EE[\mathcal E_{n+1}]-\EE[\mathcal E_n]\le-\frac h2\,\EE\bigg[\sum_i\int\partial\Big(\frac\psi{u_i}\bar Y_{i,n+1}\Big)\mathsf a_n\Phi_{i,n}\,ds\bigg]+C_1\sum_i\EE\Big[\|N_{i,n}\|_{\mathcal K}^2+\|D_{i,n}\|_{L^1(\mathcal K)}\Big].
+\end{equation}
+Up to an error of order $\Delta$, $\partial(\frac\psi{u_i}\bar Y_{i,n+1})=\frac\psi{u_i}(\bar Q_{i,n+1}-\tilde g_i)+(\frac\psi{u_i})'\,\bar Y_{i,n+1}$. In the first term, we add and subtract the reference flux $p_{n+1}y_iu_i/v$. In the subtracted term, the factor $u_i$ cancels, and we sum by parts again:
+\[
+\sum_i\int\frac{\psi\,\mathsf a_n\,p_{n+1}\,y_i}v\,\big(\bar Q_{i,n+1}-\tilde g_i\big)\,ds=-\sum_iy_i\int\partial\Big(\frac{\psi\,\mathsf a_n\,p_{n+1}}v\Big)\bar Y_{i,n+1}\,ds .
+\]
+Since $\Phi_{i,n}\le p_{n+1}$ and by~(H3), it follows that, with
+\[
+\mathcal M_n\defeq\sum_i\frac{\bar Q_{i,n+1}-\tilde g_i}{u_i}\Big(\Phi_{i,n}-\frac{p_{n+1}y_iu_i}v\Big),
+\]
+the right-hand side of~\eqref{eq:energystep} is at most
+\[
+-\frac h2\,\EE\Big[\int\psi\,\mathsf a_n\,\mathcal M_n\,ds\Big]+C_1h\,\EE\Big[\Big(1+\sum_i\|\tilde g_i'\|_{\mathcal K}\Big)\max_i\|\bar Y_{i,n+1}\|_{\mathcal K}\Big]
+\]
+plus terms that vanish in the limit $h\to0$ after summation over $n$. We sum over $n\in\mathcal I$, divide by $\delta=\lambda^2$, and integrate over $t$. By Jensen's inequality, Lemma~\ref{lem:types}, and~\eqref{eq:reference}, the limit superior of $\langle\|\bar Y_{i,n+1}\|_{\mathcal K}^2\rangle$ is at most $C_0\delta$, and that of $\delta^{-1}\EE\big[\int\mathcal E_j\,dt\big]$ is at most $C_1\bar\Theta(\lambda)^2$. The Cauchy--Schwarz inequality and~\eqref{eq:reference} give
+\begin{equation}\label{eq:energy}
+\limsup_{h\to0}\,\Big\langle\int\psi\,\mathsf a_n\,\mathcal M_n\,ds\Big\rangle\le C_1\big(\sqrt\delta+\bar\Theta(\sqrt\delta)\big).
+\end{equation}
+The choice $\lambda=\sqrt\delta$ balances the initial energy, which contributes $\lambda^2\bar\Theta(\lambda)^2/\delta$, and the derivatives of the reference, which contribute $\sqrt\delta\,\lambda^{-1}\bar\Theta(\lambda)$.
+
+\emph{Step 3: lower bound of the dissipation.} Fix $n\in\mathcal I$, and write $p\defeq p_{n+1}$, $V\defeq V_n$, $Q_i\defeq\bar Q_{i,n+1}$, $\Phi_i\defeq\Phi_{i,n}$, and $U\defeq p^{-1}\sum_iy_iQ_i$. The volatility may change between the steps $j$ and $n$, and it may leave $[y_{-m},y_m]$. We measure these effects by the densities $\mathsf S$ and $\mathsf T$ of the measures
+\[
+\EE\big[|A_n-A_j|;\,\bar X_{n+1}\in\cdot\mid\mathcal H_n\big]\qquad\text{and}\qquad\EE\big[(1+A_j)\mathbf 1_{\{A_j\notin[y_{-m},y_m]\}};\,\bar X_{n+1}\in\cdot\mid\mathcal H_n\big].
+\]
+Since $V\Phi_i$ is the density of $\EE[\varphi_i(A_j)A_n;\bar X_{n+1}\in\cdot\mid\mathcal H_n]$ and $y_0=1$,
+\begin{equation}\label{eq:perturb}
+V\Phi_i\ge e^{-\eta}y_iQ_i-\mathsf S-\mathbf 1_{\{i=0\}}\mathsf T,\qquad e^{-\eta}pU-\mathsf S-\mathsf T\le pV\le e^\eta pU+\mathsf S+\mathsf T .
+\end{equation}
+Set $\eta_1\defeq\frac18\eta\theta\min_i\pi_i$ and $\eta_2\defeq\frac18\eta\theta$, and let $\mathsf G$ be the set of points with $\mathsf S\le\eta_1pV$ and $\mathsf T\le\eta_2pV$. On $\mathsf G$, we have $(1-2\eta)U\le V\le(1+3\eta)U$ and $e^{-\eta}/V\ge(1-4\eta)/U$. With $Q_i\le p$, $u_i\ge\theta\pi_i$, and $\pi_0\ge\frac12$,~\eqref{eq:perturb} and~\eqref{eq:alg2} give on $\mathsf G$
+\[
+\sum_i\frac{Q_i\Phi_i}{u_i}\ge\frac{1-4\eta}U\sum_i\frac{y_iQ_i^2}{u_i}-\frac{p\,\mathsf S}{\theta\min_i\pi_i\,V}-\frac{2p\,\mathsf T}{\theta V}\ge\frac{1-4\eta}U\Big(\mathsf D+\frac{p^2U^2}v\Big)-\eta p^2 .
+\]
+Outside $\mathsf G$, we only use that the left-hand side is nonnegative. Together with~\eqref{eq:alg1},
+\begin{equation}\label{eq:lower}
+\mathcal M_n\ge\mathbf 1_{\mathsf G}\,\frac{\mathsf D}{2U}-\frac pv\Big(6\theta\tilde p+4\eta\,pU+\mathbf 1_{\mathsf G^c}\,pU\Big)-\eta p^2\qquad\text{on }\mathcal K.
+\end{equation}
+Let $\varsigma_m\defeq\sup h\sum_n\EE[(1+A_n)\mathbf 1_{\{A_n\notin[y_{-m},y_m]\}}]$, which tends to $0$ as $m\to+\infty$ by~(H1), and let $\omega_A(\delta)$ be the limit superior in~(H2). In the limit superior as $h\to0$, $\langle\int\mathsf S\,ds\rangle\le\omega_A(\delta)$, $\langle\int\mathsf T\,ds\rangle\le\varsigma_m$, and $\langle\int pU\,ds\rangle\le C_0$. Outside $\mathsf G$, $pV\le\mathsf S/\eta_1+\mathsf T/\eta_2$ and $pU\le2(pV+\mathsf S+\mathsf T)$, so
+\begin{equation}\label{eq:outside}
+\limsup_{h\to0}\Big\langle\int_{\mathsf G^c}(pU+pV)\,ds\Big\rangle\le8\Big(\frac{\omega_A(\delta)}{\eta_1}+\frac{\varsigma_m}{\eta_2}\Big).
+\end{equation}
+We multiply~\eqref{eq:lower} by $\psi\,\mathsf a_n$ and use $\psi/v\le\chi^2$. With~\eqref{eq:energy},
+\begin{equation}\label{eq:B}
+\limsup_{h\to0}\Big\langle\int_{\mathsf G}\psi\,\frac{\mathsf D}U\,ds\Big\rangle\le C_0\Big(\theta+\eta+\frac{\varsigma_m}{\eta\theta}\Big)+C_1\Big(\sqrt\delta+\bar\Theta(\sqrt\delta)+\omega_A(\delta)\Big).
+\end{equation}
+
+\emph{Step 4: $V$ is close to the reference.} Let $\eps_0\in\oointerval01$. We show that the parameters can be chosen such that
+\begin{equation}\label{eq:close}
+\limsup_{h\to0}\Big\langle\int\chi^2\,\min\{1,|V_n-v|\}\,ds\Big\rangle\le C_0\,\eps_0 .
+\end{equation}
+Consider the measure $f\mapsto\langle\int\chi^2f\,ds\rangle$. Each of the following properties holds outside a set of measure at most $C_0\eps_0$ for small $h$, if the parameters are chosen in the order given above.
+\begin{enumerate}
+\item[(a)] $V\ge\frac12\kappa_1$, $U\le R$, and $\frac1R\le v\le R$, where $\kappa_1$ and $R\ge1$ depend only on $\eps_0$. The bound of $V$ is~\eqref{eq:moments4}. For $v$, note that $\sum_iy_i\varphi_i(y)\le1+e^\eta y$, so the mean of $v$ is at most $C_0$, that the mean of $\sum_{y_i<\kappa}u_i$ is at most $C_0(\varsigma_0(2\kappa)+\theta)$, and that $v\ge\kappa(1-\sum_{y_i<\kappa}u_i)$.
+\item[(b)] $\sum_{y_i<\kappa}Q_i$ and $\sum_{y_i<\kappa}u_i$ are at most $\eps_0/R^2$, where $\kappa\in\oointerval01$ depends only on $\eps_0$. Their means are at most $C_0(\varsigma_0(2\kappa)+\theta)$.
+\item[(c)] The point belongs to $\mathsf G$. This follows from~(a) and~\eqref{eq:outside}.
+\item[(d)] $\mathsf D\le\kappa\,\eps_0^2/R^2$. This follows from~\eqref{eq:B}, because $\psi/U\ge\chi^2/(R(1+R))$ under~(a).
+\end{enumerate}
+When all these properties hold,~\eqref{eq:alg3} gives $|U-v|\le C_0\,\eps_0$, and $|V-U|\le3\eta R\le\eps_0$ if $\eta\le\eps_0/(3R)$. This proves~\eqref{eq:close}.
+
+\emph{Step 5: conclusion.} Write $v^h(t,s)$ for the function $v$ at the date $t$. For fixed parameters, it is a continuous function of $(\beta_i^h)_i$ from $L^2_{\mathrm{loc}}$ to the space of measurable functions with the convergence in measure, so the distributions of $v^h$ are tight by Lemma~\ref{lem:select}. In~\eqref{eq:close}, the sum over $n\in\mathcal I$ is an average over the dates $t+r$ with $0\le r\le\delta$. Hence, for each small $h$, there is $r_h\in[0,\delta]$ with
+\[
+\EE\Big[\int_{2\eps}^{T-\eps}\!\!\int\chi^2\,\min\big\{1,|V^h(t,s)-v^h(t-r_h,s)|\big\}\,ds\,dt\Big]\le C_0\,\eps_0 .
+\]
+The distributions of $v^h(\cdot-r_h,\cdot)$ are tight as well. Since $\eps_0$ is arbitrary and the space is complete, the distributions of $V^h$ are tight. For a limit $V$, Fatou's lemma, \eqref{eq:moments4}, and~(H3) give $\EE\big[\int\!\!\int p\,V\,ds\,dt\big]<+\infty$ and $\EE\big[\int\!\!\int p\,\mathbf 1_{\{V<\kappa/2\}}\,ds\,dt\big]\le2\varsigma_0(\kappa)$ for every $\kappa>0$. Since $p>0$, $0<V<+\infty$ almost everywhere.\qed
+
+\section{Convergence to a calibrated model}\label{sec:convergence}
+
+This section proves Theorem~\ref{thm:convergence}. Theorem~\ref{thm:compact} gives the limits of the leverage function. It remains to verify its assumptions, to pass to the limit in the equation of the price, and to show that the noise of step~2 produces the correlation $\rho$.
+
+\subsection{Setting}\label{ssec:setting}
+
+\paragraph{Volatility.} The randomness of the volatility is a random variable $\zeta$ with values in a Polish space, with a right-continuous and complete filtration $(\mathcal A_t)$ generated by functionals of $\zeta$. The squared volatility $A$ is progressively measurable, $A_t>0$ for almost every $t$, $\EE\big[\int_0^TA_t\,dt\big]<+\infty$, and $B$ is a Brownian motion for $(\mathcal A_t)$. This includes models with several factors, rough volatility, and jumps. The paths of the algorithm are independent copies $\zeta^1,\dots,\zeta^M$ of $\zeta$ with deterministic weights $\pi_j$, and $\varpi\defeq\max_j\pi_j$, which is $1/M$ for equal weights. We write $A_n^j\defeq I_j/h$ for the volatility used in the step from $t_n$ to $t_{n+1}$. It is the average of $A^j$ over this step if $\rho=0$. If $\rho\ne0$, it is the conditional mean of this average given $\mathcal A^j_{t_n}$, or the average over the previous step, where $(\mathcal A^j_t)$ is the filtration of the path $j$. In the first step, the second choice requires that $A_0^j$ is a positive integrable $\mathcal A_0$-measurable variable.
+
+\begin{definition}\label{def:model}
+A \emph{calibrated model} with correlation $\rho$ is a pair $(\zeta,S)$, where $S$ is a positive continuous process with $S_0=S(0)$, and a Borel function $V>0$ with $V(t,S_t)=\EE[A_t\mid S_t]$ for almost every $t$, such that, with $\mathcal F_t\defeq\mathcal A_t\vee\sigma(S_s,s\le t)$,
+\begin{enumerate}
+\item[\textup{(i)}] $\EE[\Psi\mid\mathcal F_t]=\EE[\Psi\mid\mathcal A_t]$ for every bounded function $\Psi$ of $\zeta$;
+\item[\textup{(ii)}] $S$ is a martingale for $(\mathcal F_t)$, with
+\[
+d\langle S\rangle_t=\sigma^2(t,S_t)\,S_t^2\,\frac{A_t}{V(t,S_t)}\,dt,\qquad d\langle S,B\rangle_t=\rho\,\sigma(t,S_t)\,S_t\sqrt{\frac{A_t}{V(t,S_t)}}\,dt,
+\]
+and $S$ is orthogonal to every bounded $(\mathcal A_t)$-martingale that is orthogonal to $B$.
+\end{enumerate}
+\end{definition}
+
+Condition~(i) says that the price does not anticipate the volatility. It implies that $B$ is a Brownian motion for $(\mathcal F_t)$. For $|\rho|<1$, a calibrated model is a solution of the stochastic differential equation~\eqref{eq:lsv} with $W=\rho B+\sqrt{1-\rho^2}\,B^\perp$, where $B^\perp$ is a Brownian motion independent of $\zeta$. Indeed, let $B^\perp$ be defined by this equation. By~(ii), it is a Brownian motion for $(\mathcal F_t)$ that is orthogonal to $B$ and to the bounded martingales orthogonal to $B$. By~(i) and the Kunita--Watanabe decomposition, it is orthogonal to all the martingales $\EE[\Psi\mid\mathcal F_t]$. Hence $\EE[e^{i\theta(B^\perp_t-B^\perp_s)}\Psi\mid\mathcal F_s]=e^{-\theta^2(t-s)/2}\,\EE[\Psi\mid\mathcal F_s]$, which gives the independence.
+
+\paragraph{Market.} The local volatility $\sigma$ satisfies $\Lambda^{-1}\le\sigma\le\Lambda$ and $|s\,\partial_s\sigma|,|s^2\,\partial_s^2\sigma|\le\Lambda$, and $\sigma$ and $\partial_s\sigma$ are continuous in $t$ outside a finite set of dates. Set $a(t,s)\defeq\sigma^2(t,s)\,s^2$ and $\mathsf a_n\defeq a(t_{n+1},\cdot)$. The calls of the grid are those of the implicit scheme of Andreasen and Huge,
+\begin{equation}\label{eq:dupirecalls}
+C^{n+1}-C^n=\frac h2\,\mathsf a_n\,\partial\partial C^{n+1}\ \text{ at the interior strikes},\qquad C^0_k=(S(0)-S_k)^+ ,
+\end{equation}
+with $C^n_0=S(0)-S_0$ and $C^n_K=0$. The density of $m^n$ is $p_n\defeq m^n/w$. These calls are strictly free of arbitrage, because $(\mathrm{Id}-\frac h2\operatorname{diag}(\mathsf a_n)\,\partial\partial)^{-1}$ has positive entries between the interior strikes. By~\eqref{eq:dupirecalls}, at the interior strikes,
+\begin{equation}\label{eq:edupire}
+C^{n+1}-C^n=\frac h2\,\mathsf a_n\,p_{n+1},\qquad e=\frac{\mathsf a_n}{2\,w\,V_n},\qquad\ell^2(t_{n+1},\cdot)=\frac{\sigma^2(t_{n+1},\cdot)}{V_n},
+\end{equation}
+where $V_n\defeq\sum_j\pi_jA_n^j\bar q_j/m^{n+1}$. We set $\mathsf a_n\defeq0$ at the two end strikes. Then $\mathcal G_j=\frac h2\operatorname{diag}(\mathsf a_nA_n^j/V_n)\,\partial\partial$.
+
+\paragraph{Grid.} The grids satisfy the assumptions of Section~\ref{ssec:schemes}, and $S(0)$ is a strike. We write $V^M(t,\cdot)\defeq V_{\lfloor t/h\rfloor}$ for the function computed by the algorithm.
+
+\begin{theorem}\label{thm:convgeneral}
+Let $\varpi\to0$, $h\to0$, and $\Delta\to0$. If $\rho\ne0$, let also $|\rho|\le0.98$, $\varpi\,h^{-3/2}\to0$, and $\Delta\,h^{-1/2}\to0$.
+\begin{enumerate}
+\item[\textup{(i)}] The distributions of $V^M$ are tight for the convergence in measure on compact subsets of $\oointerval0T\times\oointerval0{+\infty}$. For every limit in distribution $V$, almost every value of $V$ is the function of a calibrated model with correlation $\rho$. In particular, a calibrated model exists.
+\item[\textup{(ii)}] If the distribution of the calibrated model is unique, then $V^M\to V$ in probability, and the prices computed with the conditional densities of the algorithm converge in probability to those of the calibrated model, for every bounded payoff that is almost surely continuous at $S$ for the uniform norm.
+\end{enumerate}
+\end{theorem}
+
+In this section, $h\to0$ always means that the time step, the weights, and the grid run through a fixed sequence that satisfies these assumptions. In particular, $\varpi\to0$ and $\Delta\to0$ at the same time. In an iterated limit, the limit on the right is taken first. Theorem~\ref{thm:convergence} is this statement for equal weights. By~\eqref{eq:edupire}, the leverage function of the algorithm is $\sigma/\sqrt{V^M}$. The bounded payoffs of barrier, digital, and autocallable options are almost surely continuous at $S$. Indeed, $S_t$ has a density for $t>0$. The bracket of $S$ is strictly increasing, so $S$ is a time-changed Brownian motion, which takes values on both sides of a level immediately after it reaches this level.
+
+\subsection{The market densities}
+
+\begin{lemma}\label{lem:dens}
+The densities $p_n$ satisfy \textup{(H3)}. The function $p(t,\cdot)$ is the density of the price in the local volatility model $dZ_t=\sigma(t,Z_t)\,Z_t\,dW_t$ with $Z_0=S(0)$. Moreover, $\sup_n\int(s^4+s^{-1})\,p_n\,ds\le C$.
+\end{lemma}
+\begin{proof}
+We have $p_{n+1}-p_n=\frac h2\,\partial\partial(\mathsf a_np_{n+1})$, and $p_n$ is the density at the step $n$ of the Markov chain on the grid with the transition matrix $(\mathrm{Id}-\frac h2\operatorname{diag}(\mathsf a_n)\,\partial\partial)^{-1}$.
+
+\emph{Moments.} At the interior strikes, $\partial\partial(s^{-1})=2/(S_{k-1}S_kS_{k+1})$ and $\partial\partial(s^4)\le Cs^2$. Hence $\mathsf a_n\,\partial\partial(s^4+s^{-1})\le C(s^4+s^{-1})$, and the bound follows from the discrete Gronwall lemma.
+
+\emph{Local bounds.} Let $\zeta\in C_c^\infty(\oointerval0{+\infty})$ with $0\le\zeta\le1$. Constants may depend on $\zeta$. Set $y_n\defeq\int\zeta^4p_n^2\,ds$ and $\mathsf d_n\defeq\int\zeta^4(\partial p_n)^2\,ds$, where $\zeta^4$ is averaged at the intervals. The product rule $\partial(fg)=\hat f\,\partial g+\hat g\,\partial f$, with the averages $\hat f,\hat g$ of two neighboring values, is exact. We multiply the step by $\zeta^4p_{n+1}$, sum by parts, and use Young's inequality:
+\[
+\int\zeta^4(p_{n+1}-p_n)\,p_{n+1}\,ds\le-c\,h\,\mathsf d_{n+1}+Ch\int\zeta^2p_{n+1}^2\,ds .
+\]
+Since $\int p_n\,ds=1$, we have $\int\zeta^2p_n^2\,ds\le\max(\zeta^2p_n)\le\int|\partial(\zeta^2p_n)|\,ds\le C\mathsf d_n^{1/2}+C$. The last term is thus absorbed. For $f\defeq\zeta^2p_n$, $\|f\|^4\le\max f^2\le C\|f\|\,\|\partial f\|$, and therefore $y_n^3\le C(\mathsf d_n+1)$ and $\max f\le C\,y_n^{1/4}(\mathsf d_n+1)^{1/4}$. This gives
+\begin{equation}\label{eq:nash}
+y_{n+1}-y_n\le-c\,h\,\mathsf d_{n+1}+C\,h\le h\,(C-c\,y_{n+1}^3).
+\end{equation}
+In the first step, $\int\zeta^4p_0p_1\,ds\le\max(\zeta^2p_1)\le\frac c2h\,(\mathsf d_1+1)+C\,h^{-1/3}y_1^{1/3}$, so $y_1\le C\,h^{-1/2}$. Let $z_n\defeq\kappa\,t_n^{-1/2}$ with a large constant $\kappa$. If $y_{n+1}>z_{n+1}$, then~\eqref{eq:nash} gives $y_n>z_{n+1}+h(c\,\kappa^3t_{n+1}^{-3/2}-C)\ge z_n$. By descending induction, $y_1>z_1$, which is false. Hence $y_n\le\kappa\,t_n^{-1/2}$ for $n\ge1$, and $h\sum_{t_n\ge\eps}\mathsf d_n\le C_\eps$ by~\eqref{eq:nash}.
+
+Next, we multiply the step by $-\partial(\zeta^2\,\partial p_{n+1})$. The left-hand side is at least $\frac12\int\zeta^2(\partial p_{n+1})^2ds-\frac12\int\zeta^2(\partial p_n)^2ds$. Since $\partial\mathsf a_n$ and $\partial\partial\mathsf a_n$ are locally bounded, $\partial\partial(\mathsf a_np_{n+1})$ is equal to $\partial\partial p_{n+1}$ times a positive bounded factor, up to an error of at most $C(|\partial p_{n+1}|+p_{n+1})$ at neighboring points. By Young's inequality, the right-hand side is at most $Ch\int_{\mathcal K}((\partial p_{n+1})^2+p_{n+1}^2)\,ds$, where $\mathcal K$ is a neighborhood of the support of $\zeta$. We sum from a step with $t_n\in[\frac\eps2,\eps]$ at which $\int\zeta^2(\partial p_n)^2ds\le C_\eps$. This proves the bounds in~(H3).
+
+\emph{Limit.} The chain described above converges in distribution to $Z$, because its generator converges locally uniformly on smooth functions, the moments exclude a loss of mass at $0$ and $+\infty$, and the martingale problem for $Z$ is well posed~\cite[Chapter~7]{EthierKurtz1986}. By the local bounds, the functions $p_{\lfloor t/h\rfloor}$ are locally equicontinuous in $s$ for $t\ge\eps$, so weak convergence implies local uniform convergence to the density $p$ of $Z_t$. Since $p$ solves a uniformly parabolic equation in divergence form on compact subsets of $\oointerval0{+\infty}$, the Harnack inequality of Aronson and Serrin~\cite{AronsonSerrin1967} shows that $p>0$ for $t>0$: if $p(t_0,s_0)=0$, then $p(t,\cdot)=0$ for $t<t_0$, which contradicts $\int p\,ds=1$.
+\end{proof}
+
+\subsection{The algorithm is a calibrated scheme}\label{ssec:iscalibrated}
+
+\paragraph{Particle and environment.} For $\rho=0$, let $\mathcal H_n\defeq\sigma(\zeta^1,\dots,\zeta^M)$ for every $n$. For $\rho\ne0$, let $\mathcal H_n$ be generated by the $M$ paths up to the date $t_n$, so that $q_j^n$, $A_n^j$, $V_n$, and $\mathcal R_j$ are $\mathcal H_n$-measurable. Let $\mathcal H\defeq\sigma(\zeta^1,\dots,\zeta^M)$. Given $\mathcal H$, draw $j$ with probability $\pi_j$, start from $X_0=S(0)$, and let $X_n$ move to $X^*_{n+1}$ by step~2 and to $X_{n+1}$ by step~3 of the algorithm. If $\rho=0$, $X_{n+1}=X^*_{n+1}$ is drawn with $\mathcal R_j$. Then $q_j^n$ is the distribution of $X_n$ given $\mathcal H$ and $j$. Let $\mathcal F_n\defeq\mathcal H_n\vee\sigma(j,X_0,X^*_1,X_1,\dots,X^*_n,X_n)$ and $A_n\defeq A_n^j$, and let $\bar X_{n+1}$ be drawn from $\mathcal R_j(X_n,\cdot)$ given $\mathcal H$, $j$, and $X_0,\dots,X_n$. By~\eqref{eq:identity}, since the noise of the step is independent of $\mathcal F_n$,
+\begin{equation}\label{eq:samelaw}
+\text{given }\mathcal F_n\text{, both }\bar X_{n+1}\text{ and }X^*_{n+1}\text{ have the distribution }\mathcal R_j(X_n,\cdot).
+\end{equation}
+Since $\mathcal R_jf-f=\mathcal R_j\mathcal G_jf$, for every function $f$ on the grid,
+\begin{equation}\label{eq:dynkin}
+\EE\big[f(X^*_{n+1})-f(X_n)\mid\mathcal F_n\big]=\frac h2\,\EE\Big[\Gamma_n\,(\mathsf a_n\,\partial\partial f)(X^*_{n+1})\,\Big|\,\mathcal F_n\Big],\qquad\Gamma_n\defeq\frac{A_n}{V_n(X^*_{n+1})} .
+\end{equation}
+
+\begin{lemma}\label{lem:verify}
+Under the assumptions of Theorem~\textup{\ref{thm:convgeneral}}, the scheme is calibrated and \textup{(H1)}--\textup{(H4)} hold. Moreover,
+\begin{equation}\label{eq:corrections}
+\EE\big[|X^*_{n+1}-X_n|^2\mid\mathcal H_n\big]\le C\,h,\qquad\sum_n\EE\big[|X_{n+1}-X^*_{n+1}|\big]\le C\,\big(\varpi\,h^{-3/2}\big)^{1/2} .
+\end{equation}
+\end{lemma}
+\begin{proof}
+\emph{Properties of the scheme.} The equation $\bar q_j-\mathrm D_2[e\,I_j\bar q_j]=q_j^n$ with~\eqref{eq:edupire}, multiplied by $\pi_jY$, summed over $j$, and summed over the strikes up to $s$, is~(S). Property~(C) is the definition of $V_n$, and~(P) is Theorem~\ref{thm:exact}. Property~(N) defines $N$ as the difference between the distribution functions of $X^*_{n+1}$ and $\bar X_{n+1}$, and $D$ as the effect of the correction. By~\eqref{eq:samelaw}, $\EE[N\mid\mathcal H_n]=0$.
+
+\emph{\textup{(H1)} and \textup{(H2)}.} Since the path $j$ has the distribution of $\zeta$, these conditions concern the averages of one path $A$. The averages over the steps converge to $A$ in $L^1(dt\otimes\PP)$, and so do those over the previous steps. The conditional mean of the average over a step given the past differs from the average over the previous step, in $L^1$, by at most the distance between the two averages, so it also converges to $A$. This gives the uniform integrability, $\limsup h\sum_n\PP(A_n<\frac1R)\le\int_0^T\PP(A_t\le\frac2R)\,dt\to0$ as $R\to+\infty$, and~(H2) by the continuity of translations in $L^1$. Assumption~(H3) is Lemma~\ref{lem:dens}. If $\rho=0$, then $N=D=0$, and the proof is complete.
+
+\emph{Noise.} For $f(s)=(s-X_n)^2$, $\partial\partial f=2$. By~\eqref{eq:dynkin}, (C), (P), and Lemma~\ref{lem:dens}, $\EE[|X^*_{n+1}-X_n|^2\mid\mathcal H_n]=h\int\mathsf a_n\,p_{n+1}\,ds\le Ch$. For $Y=\varphi(A_k)$ with $k\le n$ and $0\le\varphi\le1$, let $N_j\defeq F_j^*-\bar F_j$ be the difference of the distribution functions of $q_j^*$ and $\bar q_j$, and $\phi_j\defeq\varphi(A_k^j)$. Then $N=\sum_j\pi_j\phi_jN_j$. Given $\mathcal H_n$, the functions $N_j$ are independent and centered, and $|N_j|\le1$. With $g(s)\defeq\PP(X_n\le s<X^*_{n+1}\text{ or }X^*_{n+1}\le s<X_n)$, this gives
+\begin{equation}\label{eq:noisepoint}
+\EE\big[N(s)^2\big]\le\sum_j\pi_j^2\,\EE[N_j(s)^2]\le2\,\varpi\,g(s).
+\end{equation}
+Since $\int g\,ds=\EE[|X^*_{n+1}-X_n|]\le C\sqrt h$, we obtain $\EE\big[\int N^2\,ds\big]\le C\,\varpi\sqrt h$. The sum over the steps is at most $C\,\varpi\,h^{-1/2}$.
+
+\emph{Correction.} The transport is increasing. At a given level $s$, the mass crosses $s$ in one direction only, and its amount is $|\sum_j\pi_jF_j^*-F_{m}|(s)$, where $F_m$ is the distribution function of $m^{n+1}$. As the weights $\phi_j$ belong to $[0,1]$ and $\sum_j\pi_j\bar F_j=F_m$,
+\[
+|D(s)|\le\Big|\sum_j\pi_jF_j^*-F_m\Big|(s)=\Big|\sum_j\pi_jN_j(s)\Big| .
+\]
+By~\eqref{eq:noisepoint}, $\EE[|D(s)|]\le(2\varpi\,g(s))^{1/2}$. By the Cauchy--Schwarz inequality and Lemma~\ref{lem:dens},
+\[
+\int g^{1/2}\,ds\le C\Big(\int(1+s^2)\,g\,ds\Big)^{1/2}\le C\,\Big(\EE\big[(1+X_n^2+X^{*2}_{n+1})\,|X^*_{n+1}-X_n|\big]\Big)^{1/2}\le C\,h^{1/4} .
+\]
+Hence $\EE\big[\int|D|\,ds\big]\le C\,\varpi^{1/2}h^{1/4}$, and the sum over the steps is at most $C(\varpi h^{-3/2})^{1/2}$. This proves~(H4). With $\phi_j=1$, the integral of $|D|$ is the mean displacement of the increasing transport, which proves the second bound in~\eqref{eq:corrections}.
+\end{proof}
+
+By Theorem~\ref{thm:compact}, the distributions of $V^M$ are tight, their limits satisfy $0<V<+\infty$, and the variables $\Gamma_n$ are uniformly integrable for the measures $h\sum_n\otimes\,\PP$. The condition $\varpi h^{-3/2}\to0$ comes from the correction. Without step~3, the calls would only have the right mean, and $\varpi h^{-1/2}\to0$ would suffice for the noise.
+
+\subsection{The trajectories}
+
+\begin{lemma}\label{lem:trajectories}
+Let $\kappa>0$, and let $\mathsf J_n$ be the event $\{|\log(X^*_{n+1}/X_n)|>\kappa\}$. Then $\sum_n\PP(\mathsf J_n)\to0$, and $\sum_n\EE[|X^*_{n+1}-X_n|^2\mathbf 1_{\mathsf J_n}\mathbf 1_{\{X_n\in\mathcal K\}}]\to0$ for every compact $\mathcal K\subset\oointerval0{+\infty}$. The processes $X_{\lfloor t/h\rfloor}$ are tight in $D([0,T];\oointerval0{+\infty})$, and their limits are continuous.
+\end{lemma}
+\begin{proof}
+\emph{Large moves.} Let $\vartheta\in C^2(\R)$ with values in $[0,1]$ vanish on $[-\frac\kappa2,\frac\kappa2]$ and equal $1$ outside $[-\kappa,\kappa]$. For $f(s)=\vartheta(\log(s/X_n))$, the function $\mathsf a_n\,\partial\partial f$ is bounded, uniformly in $X_n$, and it vanishes for $|\log(s/X_n)|<\frac\kappa3$ if $\Delta$ is small. Let $\mathsf J_n'$ be the event with $\frac\kappa3$ in place of $\kappa$. By~\eqref{eq:dynkin}, $\PP(\mathsf J_n)\le Ch\,\EE[\Gamma_n\mathbf 1_{\mathsf J_n'}]$. In the same way, $\PP(\mathsf J_n')\le Ch\,\EE[\Gamma_n]=Ch$. Hence
+\[
+\sum_n\PP(\mathsf J_n)\le C\,h\sum_n\EE\big[\Gamma_n\mathbf 1_{\{\Gamma_n>R\}}\big]+C\,R\,h\sum_n\PP(\mathsf J_n')\longrightarrow0
+\]
+as $h\to0$ and then $R\to+\infty$. For the second claim, we use $f(s)=(s-X_n)^2\vartheta(\log(s/X_n))$, for which $|\mathsf a_n\partial\partial f|\le C(1+s^2)$ if $X_n\in\mathcal K$. By~(C), $h\sum_n\EE[\Gamma_nX^{*2}_{n+1}\mathbf 1_{\{X^*_{n+1}>R\}}]=h\sum_n\int_{s>R}s^2p_{n+1}\,ds$, which is small for large $R$, and we conclude as before.
+
+\emph{Tightness.} By~\eqref{eq:dynkin} with $f(s)=s$, the process $X_n-\sum_{k<n}(X_{k+1}-X^*_{k+1})$ is a martingale. By Doob's inequality and~\eqref{eq:corrections}, $\PP(\max_nX_n>R)\le\frac CR+o(1)$. Let $\theta$ be the first index with $X_\theta\le\frac1R$, and let $n_T$ be the last index. The martingale property gives $\EE[X_{n_T}\mathbf 1_{\{\theta\le n_T\}}]\le\frac1R\,\PP(\theta\le n_T)+o(1)$, and Markov's inequality gives
+\[
+\PP(\theta\le n_T)\le\PP\big(X_{n_T}\le R^{-1/2}\big)+R^{-1/2}\,\PP(\theta\le n_T)+R^{1/2}o(1) .
+\]
+By Lemma~\ref{lem:dens}, the first term is at most $CR^{-1/2}$. The trajectories thus stay in a compact subset of $\oointerval0{+\infty}$, with a probability close to $1$. Let $f\in C_c^2(\oointerval0{+\infty})$. By uniform integrability, there is a function $\varpi_\Gamma(r)\to0$ as $r\to0$ such that $\EE\big[h\sum_{\theta\le n<\theta+r/h}\Gamma_n\big]\le\varpi_\Gamma(r)$ for every stopping time $\theta$. By~\eqref{eq:dynkin} for $f$ and $f^2$ and by~\eqref{eq:corrections}, for $i\le r/h$,
+\[
+\EE\big[|f(X_{\theta+i})-f(X_\theta)|^2\big]=\EE\big[f^2(X_{\theta+i})-f^2(X_\theta)\big]-2\,\EE\big[f(X_\theta)\big(f(X_{\theta+i})-f(X_\theta)\big)\big]\le C\,\varpi_\Gamma(r)+o(1).
+\]
+Aldous's criterion~\cite[Section~VI.4]{JacodShiryaev2003} gives the tightness of $f(X)$ for every $f$, and hence that of $X$~\cite[Theorem~3.9.1]{EthierKurtz1986}. The limits are continuous by the first part and~\eqref{eq:corrections}.
+\end{proof}
+
+\subsection{Passage to the limit in the leverage function}
+
+The function $V^M$ is random, and it depends on all the paths. We replace it by an average over the past. Let $\tau(v)\defeq\frac v{1+v}$, which maps $[0,+\infty]$ to $[0,1]$. For $\eps>0$, let $\kappa_\eps\ge0$ be a smooth function with integral $1$ and support in $\oointerval0\eps\times\oointerval{-\eps}\eps$, and define
+\[
+\tau\big(V^M_\eps\big)(t,s)\defeq\int\kappa_\eps(r,y)\,\tau\big(V^M\big)(t-r,s-y)\,dr\,dy ,
+\]
+where $V^M\defeq1$ outside its domain. The function $V^M_\eps(t_n,\cdot)$ is $\mathcal H_n$-measurable. For fixed $\eps$, it depends continuously on $V^M$ for the convergence in measure on compact sets, and $\tau(V^M_\eps)$ is Lipschitz continuous with a constant $C_\eps$.
+
+\begin{lemma}\label{lem:limit}
+Consider a subsequence along which $(\zeta^j,X_{\lfloor\cdot/h\rfloor},V^M,\mathsf H_M)$ converges in distribution to $(\zeta,S,V,\mathsf H)$, where $\mathsf H_M\in[-1,1]$ is any $\mathcal H$-measurable variable.
+\begin{enumerate}
+\item[\textup{(i)}] $\displaystyle\lim_{\eps\to0}\ \limsup_{h\to0}\ h\sum_n\EE\Big[\big|\tau(V_n)-\tau(V_\eps^M(t_n,\cdot))\big|(X^*_{n+1})\Big]=0$.
+\item[\textup{(ii)}] Given $(V,\mathsf H)$, $S_t$ has the density $p(t,\cdot)$. Let $f(t,s,y,v)$ be continuous for $t\in[0,T]$ and $s,y,v>0$, with compact support in $s$, and suppose that the variables $f(t_n,\bar X_{n+1},A_n,V_n(\bar X_{n+1}))$ are uniformly integrable for $h\sum_n\otimes\,\PP$. Then, for every bounded function $\Upsilon$ of $(\zeta^j,X,V^M,\mathsf H_M)$ that is measurable in the first argument and continuous in the others at continuous trajectories,
+\[
+h\sum_n\EE\big[\Upsilon\,f\big(t_n,\bar X_{n+1},A_n,V_n(\bar X_{n+1})\big)\big]\longrightarrow\EE\Big[\Upsilon\int_0^Tf\big(t,S_t,A_t,V(t,S_t)\big)\,dt\Big].
+\]
+\item[\textup{(iii)}] $V(t,S_t)=\EE[A_t\mid S_t,V,\mathsf H]$ for almost every $t$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+\textup{(i)} By~\eqref{eq:samelaw} and~(P), the sum is $h\sum_n\EE\big[\int|\tau(V_n)-\tau(V_\eps^M(t_n,\cdot))|\,p_{n+1}\,ds\big]$. The densities are locally bounded for $t_n\ge\eps_0$ and the remaining mass is small. On compact sets, the functions $\tau(V^M)$ are tight in $L^1$, and smoothing converges uniformly on compact subsets of $L^1$.
+
+\textup{(ii)} Given $\mathcal H$, the variable $X_n$ has the density $p_n$, which is not random. This proves the first claim, since $V^M$ and $\mathsf H_M$ are $\mathcal H$-measurable. By uniform integrability, we may assume that $f$ is bounded and that it is a continuous function of $(t,s,\tau(y),\tau(v))$ on $[0,T]\times\oointerval0{+\infty}\times[0,1]^2$, since $\PP(A_n\notin[\frac1R,R])$ and $\PP(V_n(\bar X_{n+1})\notin[\frac1R,R])$ are small on average for large $R$ by~(H1) and~\eqref{eq:ui}. By~(i), we may replace $V_n$ by $V^M_\eps(t_n,\cdot)$, and then $\bar X_{n+1}$ by $X_n$, because $X^*_{n+1}-X_n\to0$ and $\bar X_{n+1}-X_n\to0$ in probability by~\eqref{eq:corrections}. We may also replace $A_n$ by $A_{t_n}$ in the sense of $L^1(dt\otimes\PP)$. The distribution of $\zeta^j$ is fixed, so the convergence in distribution holds for bounded functionals that are only measurable in $\zeta^j$. Letting $h\to0$ and then $\eps\to0$ gives the claim, since $V_\eps\to V$ almost everywhere along a sequence and $S_t$ has a density.
+
+\textup{(iii)} Let $g\in C_c([0,T]\times\oointerval0{+\infty})$, and let $\Upsilon$ be a bounded continuous function of $(V^M,\mathsf H_M)$. By~(C) and~\eqref{eq:samelaw}, $\EE[(A_n-V_n(\bar X_{n+1}))\,g(t_n,\bar X_{n+1})\mid\mathcal H]=0$, where we use that $\bar X_{n+1}$ depends on $\mathcal H$ only through $\mathcal H_n$ and $j$. The variables $A_n$ and $V_n(\bar X_{n+1})=\EE[A_n\mid\bar X_{n+1},\mathcal H_n]$ are uniformly integrable, and~(ii) applies.
+\end{proof}
+
+\subsection{The correlation}
+
+For $\rho\ne0$, the next lemma shows that step~2 gives the right covariance between the price and the noise $\Delta B\defeq B^j_{t_{n+1}}-B^j_{t_n}$ of its own path. The step of the price is close to a Laplace variable, and the noise is Gaussian. The proof compares the price with a Laplace variable that is driven by the same noise.
+
+\begin{lemma}\label{lem:covariance}
+Let $\rho\ne0$, let $f\in C_c^2(\oointerval0{+\infty})$, and set $\mathsf w\defeq\min\{(V^M_\eps)^{-1/2},L\}$. Then
+\[
+\begin{split}
+\lim_{L\to+\infty}\ \limsup_{\eps\to0}\ \limsup_{h\to0}\ \sum_n\EE\bigg[\Big|&\EE\big[(f(X_{n+1})-f(X_n))\,\Delta B\mid\mathcal F_n\big]\\
+&-\rho\,h\,f'(X_n)\big(\mathsf a_n(X_n)A_n\big)^{1/2}\,\mathsf w(t_n,X_n)\Big|\bigg]=0 .
+\end{split}
+\]
+\end{lemma}
+\begin{proof}
+By~\eqref{eq:corrections}, $\sum_n\EE[|f(X_{n+1})-f(X^*_{n+1})|\,|\Delta B|]\le C\sum_n\EE[|X_{n+1}-X^*_{n+1}|]^{1/2}h^{1/2}\le C(\varpi h^{-3/2})^{1/4}$, so we may replace $X_{n+1}$ by $X^*_{n+1}$. We fix $n$ and $X_n=x$ in a compact neighborhood $\mathcal K$ of the support of $f$, and write $\EE_x$ for the conditional expectation given $\mathcal F_n$. 
+
+\emph{A chain driven by a Brownian motion.} The distribution $\mathcal R_j(x,\cdot)$ is that of $Y_\theta$, where $Y$ is the Markov chain with the generator $\frac12\gamma\,\mathsf a_n\,\partial\partial$, $\gamma\defeq A_n/V_n$, started at $x$, and $\theta$ is an independent exponential time with mean $h$. For $g\ge0$,
+\begin{equation}\label{eq:occupation}
+\EE_x\Big[\int_0^\theta g(Y_t)\,dt\Big]=h\,\EE_x[g(Y_\theta)] .
+\end{equation}
+From an interior strike $S_k$, the chain jumps to $S_{k+1}$ and $S_{k-1}$ with the rates $\frac{\Sigma^2}{2w_kh_k}$ and $\frac{\Sigma^2}{2w_kh_{k-1}}$, where $\Sigma^2\defeq\gamma\,\mathsf a_n$. We construct it from a Brownian motion $\beta$: at each visit of $S_k$, wait for an exponential time with the total rate $\frac{\Sigma^2}{h_{k-1}h_k}$, then let $\beta$ run until its increment leaves $\oointerval{-h_{k-1}/\Sigma}{h_k/\Sigma}$, and jump accordingly. The probabilities of the two jumps are correct, and the mean of the time used by $\beta$ is $h_{k-1}h_k/\Sigma^2$, the mean waiting time. After the absorption at an end strike, let $\beta$ run at unit speed, and set $\Sigma\defeq0$. Let $\mathsf c_t$ be the time used by $\beta$ up to the time $t$ of the chain, and $\mathsf n_t\defeq\beta_{\mathsf c_t}$. Then $\mathsf n$ is a martingale with $\langle\mathsf n\rangle_t=t$, and $Y_\theta-x=\int_0^\theta\Sigma(Y_{t-})\,d\mathsf n_t$. The process $\mathsf c_t-t$ is a martingale, and its bracket has a density of at most $Ch_{k-1}h_k/\Sigma^2\le C\Delta^2V_n(Y_t)/A_n$. Both $\theta$ and $\mathsf c_\theta$ are stopping times for the filtration generated by $\beta$, $\theta$, and the exponential variables, in which $\beta$ is a Brownian motion. Hence $\Xi'\defeq\beta_\theta$ has the Laplace distribution with variance $h$, and by~\eqref{eq:occupation},
+\[
+\EE_x\big[|\mathsf n_\theta-\Xi'|^2\big]=\EE_x\big[|\mathsf c_\theta-\theta|\big]\le\EE_x\big[|\mathsf c_\theta-\theta|^2\big]^{1/2}\le C\,\Delta\sqrt h\,\Big(\frac{\EE_x[V_n(Y_\theta)]}{A_n}\Big)^{1/2} .
+\]
+
+\emph{Quantiles.} Let $\xi$ be a standard normal variable that is independent of all the paths, and let $G\defeq r\,h^{-1/2}\Delta B+\sqrt{1-r^2}\,\xi$. This is a standard normal variable. By~\eqref{eq:noisestep}, we may take for $X^*_{n+1}$ the quantile of level $\mathcal N(G)$ of $\mathcal R_j(x,\cdot)$. Let $\Xi$ be the quantile of the same level of the distribution of $\Xi'$. Then $X^*_{n+1}-x$ and $\Xi$ are increasing functions of the same variable $G$, and $\big(Y_\theta-x,\Xi'\big)$ is another coupling of the same two distributions. Since the increasing coupling minimizes the mean square distance, for every $\mathcal F_n$-measurable $\bar s\ge0$,
+\begin{equation}\label{eq:dn}
+\begin{split}\EE_x\big[|X^*_{n+1}-x-\bar s\,\Xi|^2\big]\le\mathsf d_n&\defeq\EE_x\big[|Y_\theta-x-\bar s\,\Xi'|^2\big]\\ &\le2h\,\EE_x\big[|\Sigma(X^*_{n+1})-\bar s|^2\big]+C\,\bar s^2\,\Delta\sqrt h\,\Big(\frac{\EE_x[V_n(X^*_{n+1})]}{A_n}\Big)^{1/2} .\end{split}
+\end{equation}
+Given $G$, the mean of $\Delta B$ is $r\sqrt h\,G$. By~\eqref{eq:cofr}, $\EE_x[\Xi\,\Delta B]=r\sqrt h\,\EE_x[\Xi\,G]=r\,c_0\,h=\rho h$.
+
+\emph{Sum over the steps.} We choose $\bar s\defeq(\mathsf a_n(x)A_n)^{1/2}\,\mathsf w(t_n,x)$ and show that $\sum_n\EE[\mathsf d_n\mathbf 1_{\{X_n\in\mathcal K\}}]\to0$ in the order of the limits of the lemma. Since $\bar s^2\le CL^2A_n$ and $\EE[V_n(X^*_{n+1})]=\EE[A_n]$, the last term of~\eqref{eq:dn} contributes at most $CL^2\,\frac\Delta{\sqrt h}\,h\sum_n\EE[A_n]\to0$. This is where we use $\Delta h^{-1/2}\to0$. In the first term, the event $\mathsf J_n$ contributes at most $Ch\sum_n\EE[(\Gamma_n(1+X_{n+1}^{*2})+L^2A_n)\mathbf 1_{\mathsf J_n}\mathbf 1_{\{X_n\in\mathcal K\}}]$, which tends to $0$ as in Lemma~\ref{lem:trajectories}. Outside $\mathsf J_n$, both points belong to a compact set, and
+\[
+|\Sigma(X^*_{n+1})-\bar s|\le C\sqrt{A_n}\,\big|V_n^{-1/2}(X^*_{n+1})-\mathsf w(t_n,X_n)\big|+C\,L\sqrt{A_n}\,|X^*_{n+1}-X_n| .
+\]
+The second part is negligible by~\eqref{eq:corrections} and the uniform integrability of $A_n$. In the first part, the points with $V_n<L^{-2}$ contribute at most
+\[
+h\sum_n\EE\Big[\frac{A_n}{V_n(X^*_{n+1})}\mathbf 1_{\{V_n(X^*_{n+1})<L^{-2}\}}\Big]=h\sum_n\PP\big(V_n(X^*_{n+1})<L^{-2}\big)\le2h\sum_n\PP(A_n\le2L^{-2}),
+\]
+by~(C) and~\eqref{eq:ui}, which is small for large $L$. It remains to compare $\min\{V_n^{-1/2},L\}(X^*_{n+1})$ with $\mathsf w(t_n,X_n)$. Since $v\mapsto\min\{v^{-1/2},L\}$ is a continuous function of $\tau(v)$, it is small by Lemma~\ref{lem:limit}\,(i), by the Lipschitz continuity of $\tau(V_\eps^M)$, and by~\eqref{eq:corrections}.
+
+\emph{Conclusion.} We have
+\[
+\EE_x\big[(f(X^*_{n+1})-f(x))\,\Delta B\big]=f'(x)\big(\rho\,h\,\bar s+\EE_x[(X^*_{n+1}-x-\bar s\,\Xi)\,\Delta B]\big)+\mathsf r_n ,
+\]
+where $\mathsf r_n$ is the error of the linearization of $f$. The mean on the right contributes at most $C\sum_n\EE[(h\,\mathsf d_n)^{1/2}\mathbf 1_{\{X_n\in\mathcal K\}}]\le C\big(\sum_n\EE[\mathsf d_n\mathbf 1_{\{X_n\in\mathcal K\}}]\big)^{1/2}$. The error of the linearization is at most $C\,|X^*_{n+1}-x|\min\{1,|X^*_{n+1}-x|\}$, and hence
+\[
+\sum_n\EE[|\mathsf r_n|]\le C\Big(\sum_n\EE\big[|X^*_{n+1}-X_n|^2(\kappa^2+\mathbf 1_{\mathsf J_n})\mathbf 1_{\{X_n\in\mathcal K\}}\big]\Big)^{1/2} ,
+\]
+where $\kappa$ is the constant of $\mathsf J_n$, which is arbitrary. This tends to $0$ by~\eqref{eq:corrections} and Lemma~\ref{lem:trajectories}. If $X_n\notin\mathcal K$, then $f(X_n)=0$, and $f(X^*_{n+1})\ne0$ requires a large move, so the sum of these terms tends to $0$ by Lemma~\ref{lem:trajectories}.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:convgeneral}}
+
+Take a subsequence as in Lemma~\ref{lem:limit}, and let $\mathsf G$ be a bounded continuous function of $(V^M,\mathsf H_M)$. We show that, for almost every value of $(V,\mathsf H)$, the conditional distribution of $(\zeta,S)$ is a calibrated model with the function $V$. The function $\mathsf G$ depends on the future of all the paths. It is separated from the particle by the following remark. Let $\xi_{j,n}$ be variables that are centered and independent in $j$ given $\mathcal H_n$, and $\mathcal H_{n+1}$-measurable. Then
+\begin{equation}\label{eq:lln}
+\EE\bigg[\Big|\sum_j\pi_j\sum_n\xi_{j,n}\Big|^2\bigg]=\sum_{j,n}\pi_j^2\,\EE[\xi_{j,n}^2]\le\varpi\,\sum_j\pi_j\sum_n\EE[\xi_{j,n}^2] ,
+\end{equation}
+so $\EE[\mathsf G\sum_j\pi_j\sum_n\xi_{j,n}]\to0$ if the sum on the right is bounded.
+
+\emph{Volatility and calibration.} By the law of large numbers, $\EE[\mathsf G\,\Psi(\zeta^j)]=\EE[\mathsf G\sum_j\pi_j\Psi(\zeta^j)]\to\EE[\mathsf G]\,\EE[\Psi(\zeta)]$ for bounded $\Psi$, so $\zeta$ keeps its distribution given $(V,\mathsf H)$. The calibration is Lemma~\ref{lem:limit}\,(iii).
+
+\emph{Non-anticipation.} Let $\Psi$ be bounded and $\Psi_t$ be bounded and $\mathcal A_t$-measurable, and let $\Upsilon$ be a product of continuous functions of $X$ at dates before $t$. Given the paths up to $t$, the variables $(\Psi-\EE[\Psi\mid\mathcal A_t])(\zeta^j)$ are centered and independent, whereas $\EE[\Upsilon\mid\mathcal H,j]$ depends only on the paths up to $t$, also for $\rho=0$. As in~\eqref{eq:lln}, $\EE[\mathsf G\,(\Psi-\EE[\Psi\mid\mathcal A_t])(\zeta^j)\,\Psi_t(\zeta^j)\,\Upsilon]\to0$. This gives~(i) of Definition~\ref{def:model}.
+
+\emph{Martingales.} Let $f\in C_c^2(\oointerval0{+\infty})$, and let $\mathsf N$ be equal to $1$ or to a bounded $(\mathcal A_t)$-martingale orthogonal to $B$. Set $\mathsf N_n\defeq\mathsf N_{t_n}(\zeta^j)$ and
+\[
+\mathsf m_{n+1}\defeq f(X^*_{n+1})\,\mathsf N_{n+1}-f(X_n)\,\mathsf N_n-\frac h2\,\mathsf N_n\,\EE\big[\Gamma_n\,(\mathsf a_n\partial\partial f)(X^*_{n+1})\mid\mathcal F_n\big] .
+\]
+Given $\mathcal F_n$, the mean of $f(X^*_{n+1})$ for a given path $\zeta^j$ is a function of $\Delta B$, that is, a constant plus a stochastic integral with respect to $B$. Since $\mathsf N$ is orthogonal to $B$, $\EE[f(X^*_{n+1})(\mathsf N_{n+1}-\mathsf N_n)\mid\mathcal F_n]=0$, and by~\eqref{eq:dynkin}, $\EE[\mathsf m_{n+1}\mid\mathcal F_n]=0$. Let $s<t$, let $\Upsilon$ be a product of continuous functions of $X$ at dates before $s$, and let $\Psi_s$ be bounded and $\mathcal A_s$-measurable. The variables $\xi_{j,n}\defeq\Psi_s(\zeta^j)\,\EE[\Upsilon\,\mathsf m_{n+1}\mid\mathcal H,j]$ satisfy the assumptions of~\eqref{eq:lln}, and $\sum_n\EE[\mathsf m_{n+1}^2]\le C$. The corrections $f(X_{n+1})-f(X^*_{n+1})$ are negligible by~\eqref{eq:corrections}. By~\eqref{eq:samelaw}, the conditional mean in $\mathsf m_{n+1}$ does not change if $X^*_{n+1}$ is replaced by $\bar X_{n+1}$, which depends on the paths only through $\mathcal H_n$ and $j$. We sum over the steps between $s$ and $t$ and use Lemma~\ref{lem:limit}\,(ii), where $\mathsf N_n$ is replaced by $\mathsf N_t$ in $L^1(dt\otimes\PP)$. In the limit, with $\Upsilon$ and $\mathsf G$ evaluated at $(S,V,\mathsf H)$,
+\begin{equation}\label{eq:mgproblem}
+\EE\Big[\mathsf G\,\Psi_s\,\Upsilon\Big(f(S_t)\,\mathsf N_t-f(S_s)\,\mathsf N_s-\int_s^t\mathsf N_u\,\frac{A_u}{2V(u,S_u)}\,a(u,S_u)\,f''(S_u)\,du\Big)\Big]=0 .
+\end{equation}
+With $\mathsf N=1$, this is the martingale problem for $S$. Since $S_t$ has the density $p(t,\cdot)$, its second moments are bounded, and $S$ is a martingale with the bracket in~(ii) of Definition~\ref{def:model}. With the other martingales $\mathsf N$, it gives the orthogonality.
+
+\emph{Covariance with $B$.} Let $g\in C_c^3(\R)$. The same argument applies to $f(X_n)\,g(B^j_{t_n})$. In the conditional mean of an increment, $\frac h2f(X_n)\,g''(B^j_{t_n})$ and the term of~\eqref{eq:dynkin} appear as before, up to errors whose sum is at most $C\sqrt h$. The mixed term is $g'(B^j_{t_n})\,\EE[(f(X_{n+1})-f(X_n))\,\Delta B\mid\mathcal F_n]$. By Lemma~\ref{lem:covariance}, it can be replaced by $\rho h\,g'(B^j_{t_n})f'(X_n)(\mathsf a_n(X_n)A_n)^{1/2}\mathsf w(t_n,X_n)$, which is a continuous functional of $(X,V^M)$ for fixed $\eps$ and $L$. We let $h\to0$, then $\eps\to0$, and then $L\to+\infty$, and use $\EE[A_t/V(t,S_t)]=1$. Hence $d\langle f(S),B\rangle_t=\rho f'(S_t)(a(t,S_t)A_t/V(t,S_t))^{1/2}dt$, and~(ii) of Definition~\ref{def:model} follows by localization.
+
+\emph{No correlation.} If $\rho=0$, the whole path $\zeta^j$ can be included in $\mathcal F_n$ from the beginning. By~\eqref{eq:dynkin}, \eqref{eq:mgproblem} holds for every bounded function $\Psi_s$ of the whole path, with $\mathsf N=1$. Therefore $S$ is a martingale for the filtration generated by $S$ and $\zeta$, with the same bracket. Since every variable $\mathsf N_t$ is measurable for this filtration at every date, the non-anticipation shows that $S\,\mathsf N$ is a martingale for $(\mathcal F_t)$ for every bounded $(\mathcal A_t)$-martingale $\mathsf N$. Hence Definition~\ref{def:model} holds with $\rho=0$.
+
+\emph{Conclusion.} With $\mathsf H_M=0$, this proves~(i). For~(ii), $V$ is not random, so $V^M\to V$ in probability. Let $\Psi$ be a payoff as in~(ii) with $|\Psi|\le1$, and let $\mathsf H_M\defeq\sum_j\pi_j\EE[\Psi(X)\mid\mathcal H,j]$ be its price in the algorithm. Given $\mathsf H$, the distribution of $S$ is that of the calibrated model, so for every continuous function $\mathsf G$,
+\[
+\EE[\mathsf G(\mathsf H)\,\mathsf H]=\lim\EE[\mathsf G(\mathsf H_M)\,\mathsf H_M]=\lim\EE[\mathsf G(\mathsf H_M)\,\Psi(X)]=\EE[\mathsf G(\mathsf H)]\,\EE[\Psi(S)] .
+\]
+Hence $\mathsf H=\EE[\Psi(S)]$ almost surely.\qed
+
+\begin{remark}[Correlations between $0.98$ and $1$]\label{rem:allrho}
+The bound $0.98$ comes from the Gaussian increments of $B$: the correlation of a normal variable and an increasing function of it with a Laplace distribution is $c_0$. Every $\rho\in[-1,1]$ can be reached if each path $j$ is simulated at its own random dates, whose increments are independent exponential variables with mean $h$. The increments of $B^j$ then have a Laplace distribution. In step~2, the level of the quantile is the level of $\operatorname{sgn}(\rho)\,\Delta B_j$ in its own distribution with probability $|\rho|$, and an independent uniform level otherwise. The mean over the noise is again $\mathcal R_j$, and the correlation with the Laplace variable is exactly $\rho$. Theorem~\ref{thm:exact} holds for this variant. We expect that the convergence can be proved in the same way, but we have not carried out the proof, which must compare the random dates of the paths with the dates $t_n$.
+\end{remark}
+
+\section{Uniqueness for capped factor models}\label{sec:unique}
+
+By Theorem~\ref{thm:convergence}, the algorithm converges to \emph{the} calibrated model if there is only one. This section proves the uniqueness for volatilities that are smooth functions of finitely many capped factors. The method is that of Rubtsov~\cite{Rubtsov2026b}, who treats one factor with a nondegenerate noise. We replace his energy estimate by one along the noise of the factors. This admits several factors and degenerate noises.
+
+We use $X=\log S$, set $\mathsf q\defeq\sigma^2$ as a function of $(t,x)$, and assume that $\sigma$ satisfies Assumption~2.1 of~\cite{Rubtsov2026b}: $\sigma$ is bounded below by a positive constant, and $\sigma$, $\sigma_x$, $\sigma_{xx}$, $\sigma_{xxx}$, $\sigma_t$, and $\sigma_{tx}$ are bounded and continuous. The factor $Y$ solves a stochastic differential equation on a torus $\mathbb T^d$, with the diffusion fields $\mathsf S_1,\dots,\mathsf S_m$ and a drift field, driven by a Brownian motion $B$ in $\R^m$. All the derivatives of the fields in $y$ are bounded. The squared volatility is $A_t=A(t,Y_t)$ with $0<A_-\le A\le A_+$, where all the derivatives in $y$ of $A$ and $\partial_tA$ are bounded. The price is driven by $W=r\cdot B+(1-|r|^2)^{1/2}B^\perp$ with a constant vector $|r|<1$.
+
+\begin{example}\label{ex:torus}
+Let $Z$ be a vector of correlated Ornstein--Uhlenbeck processes, as in Bergomi's models, and suppose that each factor is capped: $A_t=G(t,\varphi_1(Z^1_t),\dots,\varphi_d(Z^d_t))$, where $G>0$ is smooth, and where the functions $\varphi_i$ are smooth and constant near $-\infty$ and near $+\infty$. For the Bergomi model with two factors, $\log G$ is a linear function of $(\varphi_1,\varphi_2)$ plus a function of $t$. Then $Y_t\defeq(\arctan Z^i_t)_i$ is a diffusion with smooth coefficients on a torus of period $2\pi$, on which its noise vanishes at $\pm\frac\pi2$, and $A_t$ is a smooth function of $(t,Y_t)$, after the even extension with respect to $\pm\frac\pi2$. A cap of the sum of the factors, instead of a cap of each factor, is not covered, because it is not a smooth function on the torus.
+\end{example}
+
+\begin{theorem}\label{thm:unique}
+Let the joint distribution of $(X_0,Y_0)$ be given, and let $X_0$ be sub-Gaussian. Suppose that one of the following conditions holds.
+\begin{enumerate}
+\item[\textup{(a)}] $X_0$ has a positive density $p_0\in C^1$ with $|p_0'(x)|\le C(1+|x|)\,p_0(x)$, and the conditional distribution of $A(0,Y_0)$ given $X_0=x$ is uniformly H\"older continuous in $x$ for the Wasserstein distance. An independent Gaussian $X_0$ is an example.
+\item[\textup{(b)}] $A(t,\cdot)$ converges, together with its derivatives, to a constant as $t\to0$. In this case, $X_0$ may be known.
+\end{enumerate}
+Then the function $V$ and the distribution of $(B,Y,S)$ are the same for all the calibrated models. The ratio $A_+/A_-$ is arbitrary. The proof uses Proposition~\textup{4.2} of~\textup{\cite{Rubtsov2026b}}.
+\end{theorem}
+
+The theorem thus depends on a recent preprint. For a random initial price, the condition $S_0=S(0)$ in Definition~\ref{def:model} is replaced by the given joint distribution of $(X_0,Y_0)$. If the initial price and the initial factors are known and the volatility of the volatility is positive at $t=0$, neither condition holds. This is the usual situation in practice, so the theorem is restrictive. For one nondegenerate factor, Rubtsov~\cite{Rubtsov2026a} proves the uniqueness in this case if $\sqrt{A_+/A_-}\le\frac{27}4$. For several factors or larger ratios, we know of no proof. If two calibrated models have the same distribution at one positive date, however, then the proof shows that they agree afterwards.
+
+\begin{proof}
+\emph{Equicontinuity.} Let $p(t,\cdot)$ be the density of $X_t$, which is the same for all the models, and let $\pi(t,x,dy)$ be the conditional distribution of $Y_t$ given $X_t=x$. For $\zeta\notin[A_-,A_+]$, set $\mathsf g_\zeta\defeq\int\frac A{A-\zeta}\,\pi(dy)$ and $\mathsf f_\zeta\defeq p\,\mathsf g_\zeta$. We apply It\^o's formula to $f(X_t)\,\frac{A}{A-\zeta}(t,Y_t)$ for real $\zeta\in[\frac14A_-,\frac12A_-]$. Since $\frac{A^2}{A-\zeta}=A+\zeta\frac A{A-\zeta}$,
+\[
+\partial_t\mathsf f_\zeta=\frac12\,\partial_{xx}\Big[\mathsf q\,p+\zeta\,\mathsf q\,\frac{\mathsf f_\zeta}V\Big]+\partial_x\big[p\,\mathsf e^1_\zeta\big]+p\,\mathsf e^2_\zeta ,
+\]
+where $\mathsf e^1_\zeta$ and $\mathsf e^2_\zeta$ are bounded. This is a family of scalar equations, in which the number of factors and the ellipticity of their noise do not appear. After the normalization of~\cite[Section~4]{Rubtsov2026b}, it satisfies the assumptions of Proposition~4.2 of that paper. As in the proof of its Theorem~2.4, it follows that on every compact set of parameters $\zeta$ at a positive distance of $[A_-,A_+]$ and for every $\eta>0$ there is $\delta>0$ with
+\begin{equation}\label{eq:equi}
+|\mathsf g_\zeta(t,x)-\mathsf g_\zeta(t',x')|\le\eta\qquad\text{if }(1+|x|)\big(|x-x'|+|t-t'|^{1/2}\big)\le\delta .
+\end{equation}
+This holds for dates bounded away from $0$ and, under~(a), up to $t=0$, as in the proof of~\cite[Theorem~2.4\,(ii)]{Rubtsov2026b}.
+
+\emph{Energy along the factors.} Let $q_1(t,x,dy)$ and $q_2(t,x,dy)$ be the joint distributions of two calibrated models, as measures in $y$ with the total mass $p(t,x)$. Set
+\[
+\Pi(t,x,dy)\defeq\int_{-\infty}^x(q_1-q_2)(t,z,dy)\,dz,\quad\  g\defeq\int A\,\Pi_x(dy)=p\,(V_1-V_2),\quad\ \pi_2\defeq\frac{q_2}p,\quad\ \mathsf b\defeq\frac{\mathsf q}{V_1} .
+\]
+Let $\mathsf Z_i\defeq\mathsf S_i\cdot\nabla_y$, and let $\mathcal L_Y$ be the generator of $Y$. The two Fokker--Planck equations give
+\begin{equation}\label{eq:primitive}
+\partial_t\Pi=\mathcal L_Y^*\Pi+\frac12(\partial_x+1)\Big[\mathsf bA\Big(\Pi_x-\frac{\pi_2\,g}{V_2}\Big)\Big]-\sum_ir_i\,\mathsf Z_i^*\Big[\sqrt{\mathsf bA}\,\Big(\Pi_x-\frac{\pi_2\,g}{\sqrt{V_2}(\sqrt{V_1}+\sqrt{V_2})}\Big)\Big].
+\end{equation}
+For a small $\theta>0$ and $\mathsf s>\frac d2+2$, let $\mathsf K\defeq(1-\theta^2\Delta_y)^{-\mathsf s/2}$ and $U\defeq\mathsf K\Pi$, with the norm $|\cdot|$ of $L^2(\mathbb T^d)$. Conjugation by $\mathsf K$ changes the multiplication by a smooth function by an operator of norm $O(\theta)$, and a smooth first-order operator by a bounded operator, as one sees on the Fourier coefficients. Set $\mathsf T_i\defeq\mathsf K\mathsf Z_i^*\mathsf K^{-1}$, for which $\mathsf T_i+\mathsf T_i^*$ is bounded. The terms with two derivatives in the energy of~\eqref{eq:primitive} are
+\[
+-\frac12\,\mathsf bA\,|U_x|^2-\frac12\sum_i|\mathsf T_iU|^2-\sqrt{\mathsf bA}\;U_x\sum_ir_i\mathsf T_iU\le-\frac{1-|r|}2\Big(\mathsf bA\,|U_x|^2+\sum_i|\mathsf T_iU|^2\Big),
+\]
+where the sign of the mixed term plays no role. Since $\pi_2$ is a probability measure, the terms with $g$ are bounded by $C|g|$ in the dual norm. Let $\mathsf w\defeq\exp(-(1+\mathsf k(t-t_1))(1+x^2))$ for $0\le t-t_1\le\frac1{\mathsf k}$. For small $\theta$,
+\begin{equation}\label{eq:firstenergy}
+\frac d{dt}\int\mathsf w\,|U|^2dx\le\int\mathsf w_t\,|U|^2dx-c\int\mathsf w\,|U_x|^2dx+C\int\mathsf w\big((1+x^2)|U|^2+g^2\big)dx .
+\end{equation}
+The computation is justified by smoothing and cutoffs, because $\Pi_x$ has a total variation of at most $2p$ and $\int_0^T\!\int p^2\,dx\,dt<+\infty$.
+
+\emph{Cancellation of the calibration term.} The term $g^2$ is not small. Let $\mathcal C$ be the circle with center $c_0\defeq\frac12(A_-+A_+)$ and radius $\frac12A_+$, with its uniform probability $d\varsigma$, and set $\Xi_\zeta\defeq\int\frac1{A-\zeta}\,\Pi(dy)$ for $\zeta\in\mathcal C$. Since $\int\Pi_x(dy)=0$, \eqref{eq:primitive} gives
+\[
+\partial_t\Xi_\zeta=\frac12(\partial_x+1)\Big[\mathsf b\Big(\zeta\,\partial_x\Xi_\zeta-\mathsf g_\zeta\,\frac g{V_2}\Big)\Big]+\mathsf e_\zeta,\qquad|\mathsf e_\zeta|\le C\big(|U|+|U_x|+|g|\big),
+\]
+where $\mathsf g_\zeta$ is computed with $\pi_2$. Let $\tilde{\mathsf g}_\zeta$ and $\tilde V$ be the averages of $\mathsf g_\zeta$ and $V_2$ over the region of~\eqref{eq:equi}. Then $|\mathsf g_\zeta-\tilde{\mathsf g}_\zeta|\le\eta$, and the derivatives of $\tilde{\mathsf g}_\zeta$ in $x$ and $t$ are at most $C_\delta(1+|x|)$ and $C_\delta(1+x^2)$. Moreover, $\tilde{\mathsf g}_\zeta$ is bounded away from $0$ on $\mathcal C$, because it is an average of $\frac A{A-\zeta}$ over a probability measure. The function $\chi_\zeta\defeq\Xi_\zeta/\tilde{\mathsf g}_\zeta$ is analytic in $\zeta$ outside $\mathcal C$. As $|\zeta|\to+\infty$, $\Xi_\zeta=-\zeta^{-2}\int A\,\Pi(dy)+O(\zeta^{-3})$ and $\tilde{\mathsf g}_\zeta=-\zeta^{-1}\tilde V+O(\zeta^{-2})$. Cauchy's formula therefore gives
+\begin{equation}\label{eq:cauchy}
+\int_{\mathcal C}\chi_\zeta\,d\varsigma=0,\qquad\int A\,\Pi(dy)=\tilde V\int_{\mathcal C}(\zeta-c_0)\,\chi_\zeta\,d\varsigma .
+\end{equation}
+We divide the equation of $\Xi_\zeta$ by $\tilde{\mathsf g}_\zeta$ and multiply it by $\bar\chi_\zeta$. The main term with $g$ does not depend on $\zeta$, so it vanishes by the first identity in~\eqref{eq:cauchy} after integration over $\mathcal C$. Its remainder is at most $C\eta|g|$, and by the second identity, $|g|\le C|\chi_x|+C_\delta(1+|x|)|\chi|$, where $|\chi|$ is the norm of $L^2(d\varsigma)$. Since $\operatorname{Re}\zeta\ge\frac12A_-$ on $\mathcal C$, for small $\eta$,
+\[
+\frac d{dt}\int\mathsf w\,|\chi|^2dx\le\int\mathsf w_t\,|\chi|^2dx-c\int\mathsf w\,|\chi_x|^2dx+C_\delta\int\mathsf w\,\Big((1+x^2)|\chi|^2+|\chi|\big(|U|+|U_x|+|g|\big)\Big)dx .
+\]
+We add a small multiple of~\eqref{eq:firstenergy}, so that its term $g^2$ is absorbed by $|\chi_x|^2$. Young's inequality absorbs $|\chi||U_x|$, and for large $\mathsf k$ the term $\mathsf w_t$ absorbs the terms with $1+x^2$. By Gronwall's inequality, $\Pi=0$ on $[t_1,t_1+\frac1{\mathsf k}]$ if $\Pi(t_1)=0$. We repeat this on the following periods. Under~(a), we start at $t_1=0$. Under~(b), we first use $g=\int(A-c(t))\,\Pi_x(dy)$, where $c(t)$ is the limit constant. Then $|g|\le\epsilon(t)|U_x|$ with $\epsilon(t)\to0$ as $t\to0$, and~\eqref{eq:firstenergy} alone gives $\Pi=0$ on a first period.
+
+\emph{Distribution of the trajectories.} The function $V$ is now known, and it is the same for all the models. The estimate~\eqref{eq:firstenergy} without the terms in $g$ applies to the joint distributions weighted by a bounded functional of the past, which are at most a constant times the original ones. The usual induction over the dates gives the uniqueness of the distribution of $(Y,S)$. To include $B$, we add its components modulo $1$ to the factors. This is allowed because the noise may be degenerate, and a continuous trajectory is determined by its values modulo $1$.
+\end{proof}
+
+\section{The size of the error}\label{sec:rate}
+
+This section proves Theorem~\ref{thm:rate}. The error of the algorithm is bounded by the sampling error of the volatility paths, evaluated on the \emph{exact} conditional densities, plus the errors of the time step and of the grid. The proof uses the energy of Section~\ref{sec:compact}, with the exact densities as the reference.
+
+\subsection{Setting}
+
+The price takes its values in a bounded corridor, which we identify with $\mathsf I=[0,\mathsf L]$ by a translation, and it is reflected at the two ends. We assume that $\rho=0$ and that $A_t\in[A_-,A_+]$ with $0<A_-\le A_+$, where $A$ is adapted to a filtration $(\mathcal A_t)$. The initial price has the density $p_0$ and is independent of $A$. For a trajectory $\omega$ of the volatility, let $\bar q_\omega(t,\cdot)$ be the density of the price given this trajectory in the exact model:
+\begin{equation}\label{eq:exactcond}
+\partial_t\bar q_\omega=\frac12\,\partial_{ss}\Big[\frac{a\,A_\omega\,\bar q_\omega}V\Big],\qquad V=\frac{\EE[A_t\,\bar q_\omega]}{\EE[\bar q_\omega]},\qquad\bar q_\omega(0)=p_0,
+\end{equation}
+with zero flux at the ends. The expectation is taken over $\omega$. The mean $p\defeq\EE[\bar q_\omega]$ is the market density.
+
+We make three assumptions, with constants $\Lambda\ge1$ and $\beta\in\mathopen{]}0,1\mathclose{]}$.
+\begin{enumerate}
+\item[\textup{(R1)}] $\Lambda^{-1}\le a\le\Lambda$, three derivatives of $a$ in $s$ are bounded by $\Lambda$, and $a$ and $\partial_sa$ are Lipschitz continuous in $t$ with constant $\Lambda$ between the dates of a finite set contained in the time grid.
+\item[\textup{(R2)}] For almost every $\omega$, $\Lambda^{-1}\le\bar q_\omega\le\Lambda$ and $|\partial_s^k\bar q_\omega|\le\Lambda$ for $1\le k\le3$.
+\item[\textup{(R3)}] $\EE\big[|\EE[A_t-A_u\mid\mathcal A_u]|\big]\le\Lambda\,(t-u)^\beta$ for all $u\le t$.
+\end{enumerate}
+Assumption~(R3) holds with $\beta=1$ if the drift of $A$ in its It\^o decomposition is uniformly bounded, and with $\beta=H$ if $A$ is a bounded Lipschitz function of a Riemann--Liouville process with Hurst exponent $H$. Assumption~(R2) concerns the exact model. It excludes a known initial price. By Proposition~\ref{prop:regular}, it holds on a short period, whose length is not explicit, for every bounded volatility, if $a$ and $p_0$ are smooth and constant near the ends of $\mathsf I$ and if $p_0$ is bounded below by a positive constant. Assumption~(R2) contains a compatibility condition: the derivative of $a\,p_0$ in $s$ vanishes at the two ends. The same condition on $a\,p$ is needed at the dates at which $a$ jumps.
+
+The grid is uniform, with cells of width $\Delta s$ and with the notation $\partial$ of Section~\ref{ssec:schemes}. Let $A^j$, $1\le j\le M$, be the volatility paths, $\langle f_j\rangle\defeq\sum_j\pi_jf_j$, and let $\bar A_j$ be the average of $A^j$ over the step. The algorithm with reflection is
+\begin{equation}\label{eq:ratescheme}
+q_j^{n+1}=q_j^n+\frac h2\,\partial\partial\Big[\frac{a_{n+1}\,\bar A_j\,q_j^{n+1}}{\hat V^{n+1}}\Big],\qquad\hat V^{n+1}=\frac{\langle\bar A_jq_j^{n+1}\rangle}{\langle q_j^{n+1}\rangle},
+\end{equation}
+where $a_{n+1}$ is the limit of $a(t,\cdot)$ as $t\uparrow t_{n+1}$ and the difference quotients vanish at the two ends. By Proposition~\ref{prop:grid}, each step has exactly one solution. The mean $\mu^n\defeq\langle q_j^n\rangle$ is the solution of the implicit scheme of the market. Let $\bar q_j^n$ and $\bar p^n$ be the averages over the cells of $\bar q_{\omega_j}(t_n,\cdot)$ and $p(t_n,\cdot)$, let $q_j^0\defeq\bar p^0$ and $V^n\defeq\EE[A_{t_n}\bar q_\omega^n]/\bar p^n$, and set $u_j\defeq\bar q_j/\bar p\in[\Lambda^{-2},\Lambda^2]$. The \emph{sampling errors} are
+\begin{equation}\label{eq:defects}
+\delta_0\defeq\langle u_j\rangle-1,\qquad\delta_1\defeq\langle\bar A_ju_j\rangle-V,\qquad\mathcal Q^2\defeq\sum_nh\int(\delta_0^2+\delta_1^2)\,ds .
+\end{equation}
+They compare a mean over the $M$ paths with an expectation, for functions of the exact model. The computed densities do not appear in them.
+
+\begin{theorem}\label{thm:ratedet}
+Assume \textup{(R1)}--\textup{(R3)}. There are constants $C$, $h_0$, and $\Delta_0$, which depend only on $T$, $\mathsf L$, $A_-$, $A_+$, and $\Lambda$, such that for $h\le h_0$ and $\Delta s\le\Delta_0$, for every $M$, all weights, and almost all volatility paths,
+\begin{equation}\label{eq:ratedet}
+\sum_{n\ge1}h\,\Big(\big\|\hat V^n-V^n\big\|^2+\big\langle\|q_j^n-\bar q_j^n\|^2\big\rangle\Big)\le C\big(\mathcal Q^2+h^{2\beta}+\Delta s^4\big).
+\end{equation}
+\end{theorem}
+
+Theorem~\ref{thm:rate} follows. For independent paths with equal weights, $\EE[\delta_0^2]\le C/M$, and $\delta_1$ is the sum of a centered mean of $M$ independent bounded variables and of a bias of order $h^\beta$, by~\eqref{eq:holderV} below. For quasi-random paths, the rate is the one at which they integrate the functions in~\eqref{eq:defects}. In the rest of this section, $C$ depends only on the quantities listed in the theorem.
+
+\subsection{Proof of Theorem~\ref{thm:ratedet}}
+
+\emph{Consistency.} By~(R2), $p$ and $V$ have three bounded derivatives in $s$, and $\bar q_\omega$ and $\partial_s\bar q_\omega$ are Lipschitz continuous in $t$. For $u\le t$,
+\begin{equation}\label{eq:holderV}
+\EE[A_t\,\bar q_\omega(t)]-\EE[A_u\,\bar q_\omega(u)]=\EE\big[A_t\big(\bar q_\omega(t)-\bar q_\omega(u)\big)\big]+\EE\big[\bar q_\omega(u)\,\EE[A_t-A_u\mid\mathcal A_u]\big].
+\end{equation}
+By~(R3), $V$ is H\"older continuous in $t$ with exponent $\beta$, and so is $\partial_sV$. The exact flux is $A_\omega\,\partial_s\big[\frac{a\,\bar q_\omega}{2V}\big]$. Its average over a step differs from the discrete flux of~\eqref{eq:ratescheme} at the exact densities by a function $\tau_j$ on the intervals with $|\tau_j|\le C(h^\beta+\Delta s^2)$, because the algorithm uses the average $\bar A_j$ and because the difference quotients are centered. The same computation for the mean, whose flux is Lipschitz continuous in $t$, and a standard energy estimate give
+\begin{equation}\label{eq:meanerror}
+\max_n\|e^n\|\le C(h+\Delta s^2),\qquad e^n\defeq\mu^n-\bar p^n .
+\end{equation}
+
+\emph{The inequality at one point.} We omit the indices of the step and of the point. Let $r_j\defeq q_j-\bar q_j$, $\mathsf S\defeq\langle\bar A_jr_j^2/u_j\rangle$, and $\mathsf R\defeq\langle\bar A_jr_j\rangle$. We claim that, with $c_0>0$,
+\begin{equation}\label{eq:cell}
+\mathsf D\defeq\frac{\mathsf S}{\hat V}+\bar p\,\mathsf R\Big(\frac1{\hat V}-\frac1V\Big)\ge c_0\,\mathsf S-C\,(e^2+\delta_0^2+\delta_1^2),\qquad|\hat V-V|\le C\big(\mathsf S^{1/2}+|e|+|\delta_1|\big).
+\end{equation}
+Let $v\defeq\langle\bar A_ju_j\rangle=V+\delta_1$. By the definition of $\hat V$, $(\bar p+e)\hat V=\bar p\,v+\mathsf R$, so
+\begin{equation}\label{eq:VhatV}
+\bar p\,(V-\hat V)=e\hat V-\mathsf R-\bar p\,\delta_1,\qquad|\mathsf R|\le C(1+|e|).
+\end{equation}
+Since $\mathsf R^2\le v\,\mathsf S$, this gives the second claim. Set $\mathsf S_\perp\defeq\mathsf S-\mathsf R^2/v=\big\langle\bar A_ju_j\big(\frac{r_j}{u_j}-\frac{\mathsf R}v\big)^2\big\rangle\ge0$. By~\eqref{eq:VhatV},
+\[
+\hat V\,\mathsf D=\mathsf S-\frac{\mathsf R^2}V+\frac{\mathsf R\,(e\hat V-\bar p\,\delta_1)}V=\mathsf S_\perp-\frac{\mathsf R^2\delta_1}{v\,V}+\frac{\mathsf R\,(e\hat V-\bar p\,\delta_1)}V\ge\mathsf S_\perp-C\,|\mathsf R|\,\big(|e|+|\delta_1|\big).
+\]
+It remains to bound $\mathsf R$ by $\mathsf S_\perp$. The mean of the errors is known: $\langle r_j\rangle=\mu-\bar p\langle u_j\rangle=e-\bar p\,\delta_0$. By the Cauchy--Schwarz inequality,
+\[
+\Big(\langle r_j\rangle-\frac{\mathsf R\,\langle u_j\rangle}v\Big)^2=\Big\langle u_j\Big(\frac{r_j}{u_j}-\frac{\mathsf R}v\Big)\Big\rangle^2\le\Big\langle\frac{u_j}{\bar A_j}\Big\rangle\,\mathsf S_\perp ,
+\]
+and hence $\mathsf R^2\le C(\mathsf S_\perp+e^2+\delta_0^2)$ and $\mathsf S\le C(\mathsf S_\perp+e^2+\delta_0^2)$. Young's inequality and $\hat V\le A_+$ give the first claim. An error $r_j$ proportional to $u_j$ would not be seen by $\mathsf S_\perp$. The exact calibration of each step excludes it, and this is why the ratio $A_+/A_-$ is arbitrary.
+
+\emph{Energy.} Let $Y_j$ be the difference of the distribution functions of $q_j$ and $\bar q_j$, which vanishes at the two ends. At the step $n+1$,
+\[
+Y_j^{n+1}-Y_j^n=\frac h2\,\partial(a_{n+1}G_j)-h\,\tau_j,\qquad G_j\defeq\bar A_j\Big(\frac{q_j}{\hat V}-\frac{\bar q_j}V\Big)=\bar A_j\Big(\frac{r_j}{\hat V}+\bar p\,u_j\Big(\frac1{\hat V}-\frac1V\Big)\Big),
+\]
+and $\langle r_jG_j/u_j\rangle=\mathsf D$. Let $\mathcal E^n\defeq\frac12\langle\int u_j^{-1}(Y_j^n)^2ds\rangle$, where $u_j^{-1}$ is averaged at the intervals. It changes by at most $Ch$ in one step. We multiply the equation by $u_j^{-1}Y_j$ and sum by parts. Since $\partial(u_j^{-1}Y_j)=r_j/u_j$ up to an error of at most $C|Y_j|$ at the neighboring intervals, and since $\langle G_j^2\rangle\le C(\mathsf S+e^2+\delta_1^2)$, \eqref{eq:cell}, \eqref{eq:meanerror}, and Young's inequality give, with $c_1>0$,
+\[
+\mathcal E^{n+1}-\mathcal E^n\le h\Big(-c_1\int\mathsf S\,ds+C\,(\mathcal E^{n+1}+\mathcal E^n)+C\int(\delta_0^2+\delta_1^2)\,ds+C\,(h^{2\beta}+\Delta s^4)\Big).
+\]
+Since $\mathcal E^0=0$, the discrete Gronwall lemma bounds $\sum_nh\int\mathsf S\,ds$, and the second part of~\eqref{eq:cell} proves~\eqref{eq:ratedet}.\qed
+
+\subsection{Regularity of the exact model on a short period}
+
+We consider functions of period $\mathsf L$ in $s$. By an even reflection, this includes the interval with reflection at the ends if $a$ and $p_0$ are constant near them.
+
+\begin{proposition}\label{prop:regular}
+Let $k\ge2$, let $A_t\in[A_-,A_+]$ be progressively measurable and independent of the initial price, suppose that $a\ge\Lambda^{-1}$ has $k+1$ derivatives bounded by $\Lambda$, and that $p_0$ belongs to the periodic Sobolev space $H^k$ and is bounded below by a positive constant. Then there are $T_0>0$ and a unique family $\bar q_\omega$, bounded in $L^\infty(0,T_0;H^k)\cap L^2(0,T_0;H^{k+1})$ uniformly in $\omega$, that satisfies~\eqref{eq:exactcond} on $[0,T_0]$. It is bounded below by a positive constant. With $k=4$, it satisfies~\textup{(R2)}.
+\end{proposition}
+\begin{proof}
+We first bound the derivatives in the mean over $\omega$, where the known mean density helps as in~\eqref{eq:cell}. This controls $V$, and the bound for each trajectory follows. Write $D\defeq\partial_s$ and $|\cdot|$ for the norm of $L^2$ over a period. The constants $C_1$ and $c_1$ depend only on the data, and $C(\mathsf M)$ depends also on a bound $\mathsf M$ of the norm in $H^k$.
+
+\emph{Approximation.} Let $\Pi_\nu$ be the projection on the trigonometric polynomials of degree at most $\nu$, and let $p_\nu$ solve $\partial_tp_\nu=\frac12\Pi_\nu D^2[a\,p_\nu]$ with $p_\nu(0)=\Pi_\nu p_0$. It is bounded in the spaces of the proposition and converges uniformly to $p$. Consider the ordinary differential equation
+\begin{equation}\label{eq:galerkin}
+\partial_tq_\omega=\frac12\,\Pi_\nu D^2\Big[\frac{a\,A_\omega q_\omega}V\Big],\qquad V=\frac{\EE[A_tq_\omega]}{p_\nu},\qquad q_\omega(0)=\Pi_\nu p_0
+\end{equation}
+in the space of bounded jointly measurable functions of $(t,\omega)$ with values in the polynomials. Since $A_t(\omega)$ is only measurable in $t$, the equation is understood in its integrated form. Taking the expectation gives $\EE[q_\omega]=p_\nu$. Write $q_\omega=p_\nu(1+\eta_\omega)$ and $\bar a\defeq\EE[A_t]$. We work on the period on which $|\eta_\omega|\le\eta_0$, where $\eta_0\le\frac12$ is a small constant that depends only on $A_-$ and $A_+$. Then $|V-\bar a|\le\eta_0\bar a$. Let $\mathsf M(t)$ be the supremum over $\omega$ and over the dates before $t$ of the norm of $q_\omega$ in $H^k$.
+
+\emph{Mean estimate.} Set $\mathsf N\defeq\EE[A_tq_\omega]=p_\nu V$. By the product rule,
+\[
+D^{k+1}\Big[\frac{a\,q_\omega}V\Big]=\frac aV\,D^{k+1}q_\omega-\frac{a\,q_\omega}{V\,\mathsf N}\,D^{k+1}\mathsf N+\frac{a\,q_\omega}{\mathsf N}\,D^{k+1}p_\nu+\mathcal R_\omega,\qquad|\mathcal R_\omega|\le C(\mathsf M).
+\]
+We apply $D^k$ to~\eqref{eq:galerkin}, multiply by $D^kq_\omega$, and integrate by parts. Set $z_\omega\defeq D^{k+1}q_\omega$, $\mathsf S\defeq\EE[A_tz_\omega^2]$, $\mathsf R\defeq\EE[A_tz_\omega]=D^{k+1}\mathsf N$, and $\mathsf z\defeq\EE[z_\omega]=D^{k+1}p_\nu$. The expectation of the terms of the highest order is $-\frac12\int\frac aV\big(\mathsf S-\frac{\mathsf R}V\EE[A_t(1+\eta_\omega)z_\omega]\big)ds$. The bracket is at least $\mathsf S-\mathsf R^2/\bar a-C_1\eta_0\mathsf S$. As in the proof of~\eqref{eq:cell}, the Cauchy--Schwarz inequality gives $\mathsf S\le C_1(\mathsf S-\mathsf R^2/\bar a+\mathsf z^2)$. For small $\eta_0$, the bracket is therefore at least $c_1\mathsf S-C_1\mathsf z^2$, and Young's inequality yields
+\begin{equation}\label{eq:meanreg}
+\int_0^t\!\!\int\mathsf S\,ds\,du\le C_1+C(\mathsf M(t))\,t .
+\end{equation}
+
+\emph{Estimate for each trajectory.} Since $|D^{k+1}\mathsf N|^2\le\bar a\int\mathsf S\,ds$, the same computation without the expectation gives
+\[
+\frac d{dt}|D^kq_\omega|^2\le-c_1|D^{k+1}q_\omega|^2+C_1\int\mathsf S\,ds+C_1|D^{k+1}p_\nu|^2+C(\mathsf M).
+\]
+The constant in front of $\int\mathsf S\,ds$ does not depend on $\mathsf M$. With~\eqref{eq:meanreg}, $\mathsf M(t)^2\le C_1+C(\mathsf M(t))\,t$. Moreover, $\partial_tq_\omega$ is square integrable in time with values in $H^{k-1}$, so $\sup|\eta_\omega(t)|\le C(\mathsf M(t))\sqrt t$. By continuity, there is $T_0>0$, independent of $\nu$ and $\omega$, up to which $\mathsf M$ is bounded and $|\eta_\omega|\le\frac12\eta_0$.
+
+\emph{Convergence and uniqueness.} The mean estimate for the first derivative of the difference of two solutions of~\eqref{eq:galerkin} shows that the solutions form a Cauchy sequence as $\nu\to+\infty$, in the mean over $\omega$, so the functions $V$ converge in $L^2(0,T_0;H^1)$. The estimate for each trajectory gives the uniform convergence in $\omega$. The same estimate for two solutions of~\eqref{eq:exactcond} gives the uniqueness.
+\end{proof}
+
+\section{The error of exotic prices}\label{sec:exotics}
+
+In practice, the leverage function is computed once, stored, and used to price exotic options. This section bounds the error of these prices by the error of the leverage function, whatever the method that has produced it, and proves Theorem~\ref{thm:exotics}.
+
+We keep the setting of Section~\ref{sec:rate}, except that~(R2) is only used through the bound $\bar q_\omega\le\Lambda$ unless otherwise stated. Let $\hat V:[0,T]\times\mathsf I\to[A_-,A_+]$ be measurable and Lipschitz continuous in $s$, for example the output of the algorithm after a linear interpolation. It is independent of the volatility path used for pricing. Set
+\[
+\eps_V\defeq\Big(\int_0^T\!\!\int_{\mathsf I}|\hat V-V|^2\,ds\,dt\Big)^{1/2} .
+\]
+Let $\hat S$ be the price process with $\hat V$ in place of $V$, and $\hat q_\omega$ its density given the volatility path. The constants $C$ do not depend on the Lipschitz constant of $\hat V$.
+
+\begin{lemma}\label{lem:condexotic}
+For almost every $\omega$, the difference $\hat Y_\omega$ of the distribution functions of $\hat q_\omega$ and $\bar q_\omega$ satisfies
+\[
+\sup_{t\le T}\|\hat Y_\omega(t)\|^2+\int_0^T\|\hat q_\omega-\bar q_\omega\|^2\,dt\le C\,\eps_V^2 .
+\]
+\end{lemma}
+\begin{proof}
+Let $\hat r\defeq\hat q_\omega-\bar q_\omega$ and $\hat G\defeq A_\omega\big(\frac{\hat r}{\hat V}+\bar q_\omega(\frac1{\hat V}-\frac1V)\big)$. Then $\partial_t\hat Y_\omega=\frac12\partial_s[a\hat G]$, and $\hat Y_\omega$ vanishes at the ends. Hence $\frac12\frac d{dt}\|\hat Y_\omega\|^2=-\frac12\int a\,\hat r\,\hat G\,ds\le-c\,\|\hat r\|^2+C\,\|\hat V-V\|^2$.
+\end{proof}
+
+Let $0<T_1<\dots<T_{\mathsf p}=T$ be dates, let $\mathsf B\in\mathopen{]}0,\mathsf L\mathclose{]}$ be an upper barrier that is observed continuously, and let $\tau_{\mathsf B}(S)$ be the first time at which $S$ leaves $\cointerval0{\mathsf B}$. Lower and double barriers are treated in the same way, and there may be no barrier. We consider the payoffs
+\begin{equation}\label{eq:payoff}
+\varPhi(S)=\sum_{i=1}^{\mathsf p}c_i(S_{T_i})\,\mathbf 1_{\{\tau_{\mathsf B}(S)>T_i\}}\prod_{l<i}d_l(S_{T_l}),\qquad0\le d_l\le1 .
+\end{equation}
+Here $c_i$ is the payment at the date $T_i$, and $d_l$ decides whether the contract continues after $T_l$. For an autocallable note, $c_i$ and $d_i$ contain indicators of $\{s\ge B_i\}$ and $\{s<B_i\}$. The payoff is \emph{regular} if the functions $c_i$ and $d_l$ belong to $H^1$ and $c_i(\mathsf B)=0$.
+
+\begin{proposition}\label{prop:regularpayoff}
+\begin{enumerate}
+\item[\textup{(i)}] If the payoff is regular, then $\big|\EE[\varPhi(\hat S)]-\EE[\varPhi(S)]\big|\le C_{\mathsf p}\,\varGamma\,\eps_V$ with $\varGamma\defeq\sum_i\|c_i'\|+\sum_l\|d_l'\|\sum_i\sup|c_i|$. Without a barrier, the same bound holds and the condition $c_i(\mathsf B)=0$ is not needed.
+\item[\textup{(ii)}] If each $c_i$ is the product of a nonnegative Lipschitz continuous function and of finitely many indicators of half-lines, and if each $d_l$ is a product of such indicators, then $\big|\EE[\varPhi(\hat S)]-\EE[\varPhi(S)]\big|\le C_\varPhi\,\eps_V^{2/3}$, without a condition on $c_i(\mathsf B)$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+\emph{(i)} Fix $\omega$. Since $\rho=0$, $S$ is a one-dimensional diffusion given $\omega$. Let $U(t,s)$ be the value of the remaining payments in the exact model given $\omega$. Between two dates, $\partial_tU+\frac{a\,A_\omega}{2V}\,\partial_{ss}U=0$ with $U(t,\mathsf B)=0$ and $\partial_sU(t,0)=0$, and $U(T_i^-)=c_i+d_i\,U(T_i^+)$. We multiply by $\partial_{ss}U$ and integrate over $[0,\mathsf B]$. This gives $\frac12\frac d{dt}\|\partial_sU\|^2\ge c\,\|\partial_{ss}U\|^2$, and at the dates, $\|\partial_sU(T_i^-)\|\le\|c_i'\|+\|d_i'\|\sup|U|+\|\partial_sU(T_i^+)\|$. Hence $\int_0^T\|\partial_{ss}U\|^2dt\le C_{\mathsf p}\varGamma^2$. Let $\hat p_\omega\le\hat q_\omega$ be the density of $\hat S_t$ given $\omega$, killed at $\mathsf B$ and weighted by $\prod_{T_l<t}d_l(\hat S_{T_l})$. It\^o's formula for $U(t,\hat S_t)$ gives
+\[
+\EE[\varPhi(\hat S)\mid\omega]-\EE[\varPhi(S)\mid\omega]=\int_0^T\!\!\int_0^{\mathsf B}\frac{a\,A_\omega}2\Big(\frac1{\hat V}-\frac1V\Big)\,\partial_{ss}U\;\hat p_\omega\,ds\,dt .
+\]
+Since $\hat p_\omega\le\Lambda+|\hat q_\omega-\bar q_\omega|$ and $|\frac1{\hat V}-\frac1V|\le C\min\{1,|\hat V-V|\}$, the claim follows from the Cauchy--Schwarz inequality and Lemma~\ref{lem:condexotic}.
+
+\emph{(ii)} Let $\delta\in\mathopen{]}0,1\mathclose{]}$. Replace each indicator by a function that is linear on an interval of length $\delta$ next to the jump, once from above and once from below, and multiply $c_i$ by $\min\{1,(\mathsf B-s)/\delta\}$. This gives two regular payoffs $\varPhi^\pm$ with $\varGamma\le C_\varPhi\,\delta^{-1/2}$ and $\varPhi^-\le\varPhi\le\varPhi^++\varPsi$, where $\varPsi$ is a multiple of the sum of the indicators of $\{S_{T_i}\in[\mathsf B-\delta,\mathsf B]\}$. By~(i), the prices of $\varPhi^\pm$ in the two models differ by at most $C_\varPhi\,\delta^{-1/2}\eps_V$. In the exact model, all the densities are at most $\Lambda$, so $\EE[\varPhi^+(S)-\varPhi^-(S)+\varPsi(S)]\le C_\varPhi\,\delta$. For $\hat S$, a continuous function above the indicator of $[\mathsf B-\delta,\mathsf B]$ and Lemma~\ref{lem:condexotic} give $\EE[\varPsi(\hat S)]\le C_\varPhi(\delta+\delta^{-1/2}\eps_V)$. We choose $\delta=\min\{1,\eps_V^{2/3}\}$.
+\end{proof}
+
+\begin{remark}[The exponent $2/3$ is optimal]\label{rem:optimal}
+Let $a\equiv1$, $A\equiv1$, and $A_-<1<A_+$, and consider the digital payoff $\mathbf 1_{\{S_T\ge B\}}$. Let $\hat V=V=1$ except for $T-t_0\le t\le T$ and $|s-B|\le R\sqrt{t_0}$, where $\hat V\defeq A_-$ for $s<B$ and $\hat V\defeq A_+$ for $s>B$. Then $\eps_V\le C_Rt_0^{3/4}$, and an explicit computation at the scale $\sqrt{t_0}$ shows that the error of the price is $p(T,B)\,|A_+^{-1/2}-A_-^{-1/2}|\,(2t_0/\pi)^{1/2}(1+o(1))$ as $t_0\to0$ and then $R\to+\infty$. This is at least a constant times $\eps_V^{2/3}$, and the jumps of $\hat V$ can be smoothed at a smaller scale.
+\end{remark}
+
+Asian options, lookback options, and cliquets are Lipschitz continuous functionals of the trajectory for the uniform norm. For them, the correlation can be arbitrary.
+
+\begin{proposition}\label{prop:lipschitz}
+Let $\varPhi$ be Lipschitz continuous with constant $1$ for the uniform norm, let $a^{1/2}$ be Lipschitz continuous in $s$, and let $S$ and $\hat S$ be driven by the same volatility and the same Brownian motions.
+\begin{enumerate}
+\item[\textup{(i)}] For every correlation process, $\big|\EE[\varPhi(\hat S)]-\EE[\varPhi(S)]\big|\le C_{\mathsf l}\big(\int_0^T\!\int p\,|\hat V-V|^2ds\,dt\big)^{1/2}$, where $C_{\mathsf l}$ depends also on a Lipschitz constant $\mathsf l$ of $\hat V$ in $s$.
+\item[\textup{(ii)}] If $\rho=0$ and $|\partial_sV|\le\Lambda$, then $\big|\EE[\varPhi(\hat S)]-\EE[\varPhi(S)]\big|\le C\,\eps_V$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+We bound $\EE\big[\sup_t|\hat S_t-S_t|^2\big]$. Set $\hat{\mathsf s}\defeq(a/\hat V)^{1/2}$ and $\mathsf s\defeq(a/V)^{1/2}$. In It\^o's formula for $|\hat S-S|^2$, the reflection terms are nonpositive. For~(i), we write $\hat{\mathsf s}(\hat S)-\mathsf s(S)=(\hat{\mathsf s}(\hat S)-\hat{\mathsf s}(S))+(\hat{\mathsf s}-\mathsf s)(S)$ and use the Burkholder--Davis--Gundy inequality and Gronwall's lemma. The density of $S_t$ is $p(t,\cdot)$. For~(ii), we write $\hat{\mathsf s}(\hat S)-\mathsf s(S)=(\hat{\mathsf s}-\mathsf s)(\hat S)+(\mathsf s(\hat S)-\mathsf s(S))$, in which only the Lipschitz constant of $V$ appears. The source term is $\EE\big[\int_0^T\!\int|\hat V-V|^2\hat q_\omega\,ds\,dt\big]\le\Lambda\eps_V^2+C\,\eps_V\,\EE\big[(\int_0^T\|\hat q_\omega-\bar q_\omega\|^2dt)^{1/2}\big]\le C\,\eps_V^2$ by Lemma~\ref{lem:condexotic}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\textup{\ref{thm:exotics}}]
+Interpolate $\hat V^{n}$ linearly in $s$, let it be constant in $t$ on each step, and truncate it to $[A_-,A_+]$. Since $V$ has two bounded derivatives in $s$ and is H\"older continuous in $t$ with exponent $\beta$, Theorem~\ref{thm:rate} gives $\EE[\eps_V^2]^{1/2}\le C(M^{-1/2}+h^\beta+\Delta s^2)$. We apply Propositions~\ref{prop:regularpayoff} and~\ref{prop:lipschitz} given $\hat V$, and Jensen's inequality for the exponent $\frac23$.
+\end{proof}
+
+\section{Numerical comparison}\label{sec:numerics}
+
+We measure two properties of a calibration. The first is the error on a common family of leverage profiles and the time needed to reach a prescribed accuracy. The second is the error of the discrete call prices relative to the fitted target and to the original quotes. An exactly matched grid marginal gives the second property with respect to the fitted target. It leaves the path dynamics to be checked by the first comparison or by separate tests of path-dependent payoffs.
+
+\subsection{Common-input benchmark}\label{ssec:synth}
+
+\paragraph{Models.} The synthetic local-volatility surface is example~1 of Friz and Reisinger~\cite{FrizReisinger2026}. With $S(0)=1$ and $x=\log s$, it is
+\[
+\sigma(t,s)=(0.22-0.04e^{-t})\exp\!\left(-(0.4+0.4e^{-2t})\tanh(x/0.3)+0.2(1-1/\cosh(x/0.3))\right).
+\]
+We use the following five cases.
+\begin{itemize}
+\item FR1 has $\sqrt{A_t}=\exp((2b/\pi)\arctan(\pi Y_t/(2b)))$, $b=\log(1.5)$, $dY_t=-Y_tdt+0.5\,dB_t$, $Y_0=0$ and $\rho=-0.5$, up to $T=2$.
+\item The two-factor Bergomi process uses the parameters of \cite{BayerBHS2026} and a flat initial forward variance of one. Its log variance is a centered Gaussian process minus half its variance. The Gaussian term is $2\nu\alpha((1-\theta)Y_t^1+\theta Y_t^2)$ with $\nu=2.3192$, $\theta=0.1685$, and $\alpha$ normalizing the instantaneous variance of the weighted factor to one. The factors start at zero and are unit-volatility Ornstein--Uhlenbeck processes with mean reversions $4$ and $0.12$. Their mutual correlation is $0.3$ and their spot correlations are $-0.7541$ and $-0.2790$. Here $T=1$.
+\item Heston has $dA_t=2.0230(0.0964-A_t)dt+1.3275\sqrt{A_t}\,dB_t$, $A_0=0.1052$, $\rho=-0.8176$ and $T=1$.
+\item The two rough Bergomi cases use $A_t=\exp(\eta G_t-\eta^2t^{2H}/2)$, $G_t=\sqrt{2H}\int_0^t(t-u)^{H-1/2}dB_u$, $H=0.1$, $\eta=1.9$, $T=1$, and $\rho=-0.7$ or $-0.9$.
+\end{itemize}
+
+\paragraph{Methods and timings.} The lattice is a local implementation of \cite{FrizReisinger2026}. The PDE baseline uses second-order finite differences and an alternating-direction scheme in the spirit of \cite{WynsHout2017}. The corrected PDE applies clipping and the marginal transport of step~3 at each step. The factor grid and the fast conditional-density implementation use the splitting of Section~\ref{ssec:fast} with time extrapolation. The resolvent variant uses the main algorithm with a log-normal first step, four implicit iterations, quasi-random paths and extrapolation. Those numerical modifications are outside the convergence theorem as stated. The particle alternatives are a kernel \cite{GuyonHL2011}, last-step normal weights \cite{Muguruza2019,FrizJWZ2025} and thirty equal-frequency bins \cite{VanDerStoep2014}. The kernel width multipliers are $2$ except for Heston, where we use $4$ from the earlier bandwidth tests.
+
+Timings are wall-clock seconds on one thread of an AMD Ryzen~5~3600. They include method-specific target-grid preparation, volatility simulation, transitions, the solve and all runs entering extrapolation, after compilation warm-up. Factor and target setup caches are cleared between timed runs. The reference construction and the scoring computation are outside the timings. For rough volatility, the two families of algorithms use at least $256$ subintervals for the factor simulation. Their factor subinterval locations depend on their respective time grids. The timings are medians of three runs for deterministic methods and two seeds for stochastic methods. We repeat the timings three times per seed for the $1024$-path fast density configuration in Heston and the two rough cases. Settings and individual observations are recorded in \texttt{benchmark-runs.csv}.
+
+\paragraph{Time to a prescribed accuracy.} At the common dates $\mathcal T=\{1/4,1/2,1\}$, with date $2$ added for FR1, let $\nu_t$ be the target spot law restricted and normalized to its central $99.98\%$. For a reference $r$, define the mean relative error and the error used to qualify a configuration by
+\begin{align*}
+E_r(\widehat\ell)&=\frac{100}{|\mathcal T|}\sum_{t\in\mathcal T}\int\left|\frac{\widehat\ell(t,s)}{\ell_r(t,s)}-1\right|\nu_t(ds),\\
+E_+&=\max_r\operatorname{median}_{\rm runs}E_r(\widehat\ell).
+\end{align*}
+For FR1 the references are the lattice at mesh sizes $0.05,0.025$ and their extrapolation. For the other cases they are the normal-weights particle estimates with nominal $200$ and $400$ price steps and their extrapolation. Each base particle reference averages four independent runs of $10^6$ particles. The reference spread is a numerical sensitivity check. Reuse of the same estimator in a particle reference can favor that estimator, and agreement across these references is a test of robustness to the chosen proxies.
+
+For a method and a threshold $\varepsilon$, report the smallest median time among its tested settings with $E_+\le\varepsilon$. This measures cost at a fixed common accuracy, with no fixed upper time budget. Thresholds for the rough and unbounded cases use percentages on the scale at which the reference choice matters. The best setting at a different threshold can be different. The result is a comparison over the tested configurations on one machine.
+
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{Time in seconds to reach the same leverage accuracy. Bold marks the fastest admissible result on each row. An asterisk flags an uncorrected PDE run with a negative mass below $-10^{-12}$, which remains visible and is excluded from the ranking. The particle column takes the minimum over kernels, normal weights and bins. A cross means the threshold was not reached. A dash means no configuration was tested.}\label{tab:synth}
+\medskip\setlength{\tabcolsep}{4.4pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+& & \multicolumn{4}{c}{\textbf{\textcolor{seriesone!82!black}{THIS PAPER}}} & \multicolumn{3}{c}{\textbf{\textcolor{seriestwo!80!black}{STATE OF THE ART}}}\\
+\cmidrule(lr){3-6}\cmidrule(l){7-9}
+Case & \shortstack{$\varepsilon$\\(\%)} & \shortstack{\textcolor{seriesone!82!black}{Factor}\\\textcolor{seriesone!82!black}{grid}} & \shortstack{\textcolor{seriesone!82!black}{Fast}\\\textcolor{seriesone!82!black}{density}} & \textcolor{seriesone!82!black}{Resolvent} & \shortstack{\textcolor{seriesone!82!black}{PDE +}\\\textcolor{seriesone!82!black}{correction}} & \textcolor{seriestwo!80!black}{Lattice} & \textcolor{seriestwo!80!black}{PDE} & \textcolor{seriestwo!80!black}{Particles}\\
+\midrule
+FR1 & 0.01 & \textbf{0.584} & $\times$ & $\times$ & 0.899 & 1.754 & \textcolor{black!53}{0.407$^{*}$} & $\times$\\
+FR1 & 0.1 & 0.584 & 0.631 & $\times$ & 0.492 & \textbf{0.263} & \textcolor{black!53}{0.057$^{*}$} & $\times$\\
+\addlinespace[2pt]
+Bergomi-2F & 2 & 1.535 & \textbf{0.726} & 5.993 & 0.953 & \textemdash & \textcolor{black!53}{0.331$^{*}$} & 2.774\\
+Bergomi-2F & 3 & 1.535 & 0.726 & 5.993 & 0.673 & \textemdash & \textcolor{black!53}{0.331$^{*}$} & \textbf{0.188}\\
+\addlinespace[2pt]
+Heston & 2 & \textemdash & 2.278 & $\times$ & \textbf{0.380} & \textemdash & \textcolor{black!53}{0.057$^{*}$} & 1.964\\
+Heston & 3 & \textemdash & 2.278 & 5.689 & \textbf{0.380} & \textemdash & \textcolor{black!53}{0.057$^{*}$} & 1.964\\
+\addlinespace[2pt]
+Rough, $\rho=-0.7$ & 2 & \textemdash & \textbf{1.014} & $\times$ & \textemdash & \textemdash & \textemdash & 3.951\\
+Rough, $\rho=-0.7$ & 3 & \textemdash & \textbf{1.014} & $\times$ & \textemdash & \textemdash & \textemdash & 3.560\\
+\addlinespace[2pt]
+Rough, $\rho=-0.9$ & 2 & \textemdash & 6.515 & $\times$ & \textemdash & \textemdash & \textemdash & \textbf{3.903}\\
+Rough, $\rho=-0.9$ & 3 & \textemdash & \textbf{1.015} & $\times$ & \textemdash & \textemdash & \textemdash & 3.553\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[p]\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 3,horizontal sep=1.5cm,vertical sep=1.48cm},width=7.2cm,height=4.35cm,xmode=log,ymode=log,grid=major,major grid style={black!12},ylabel={$E_+$ (\%)},tick label style={font=\scriptsize},label style={font=\small},title style={font=\small}]
+\nextgroupplot[title={FR1},xtick={0.1,1,10},xticklabels={0.1,1,10},ytick={0.01,0.1,1},yticklabels={0.01,0.1,1}]
+\addplot[color=seriesthree!75!black,solid,mark=diamond*,mark size=1.7pt,line width=.85pt] coordinates {(0.58378,0.0066959) (0.84538,0.0048618)};
+\addplot[color=seriesone!87!black,solid,mark=*,mark size=1.7pt,line width=.85pt] coordinates {(0.63066,0.079335) (2.3221,0.037178)};
+\addplot[color=seriesone!60!black,solid,mark=o,mark size=1.7pt,line width=.85pt] coordinates {(7.1343,0.12052)};
+\addplot[color=seriesthree!55!seriesone!90!black,solid,mark=triangle*,mark size=1.7pt,line width=.85pt] coordinates {(0.49232,0.021982) (0.89873,0.0070499)};
+\addplot[color=black!78,dashed,mark=square*,mark size=1.7pt,line width=.85pt] coordinates {(0.26264,0.014503) (1.7543,0.0036545)};
+\addplot[color=seriestwo!74!black,dashed,mark=triangle,mark size=1.7pt,line width=.85pt] coordinates {(0.05677,0.015577) (0.40677,0.0053589)};
+\addplot[color=seriestwo!90!black,dashed,mark=pentagon*,mark size=1.7pt,line width=.85pt] coordinates {(0.16385,0.39519) (2.5992,0.16721)};
+\addplot[color=seriestwo!55!black,dashed,mark=+,mark size=1.7pt,line width=.85pt] coordinates {(0.79808,0.36539) (11.667,0.13411)};
+\addplot[color=black!52,dashed,mark=x,mark size=1.7pt,line width=.85pt] coordinates {(0.15517,0.6045) (2.1955,0.21748)};
+\nextgroupplot[title={Bergomi-2F},ylabel={},xtick={0.1,1,3,10},xticklabels={0.1,1,3,10},ytick={0.5,1,2,3,5,10},yticklabels={0.5,1,2,3,5,10}]
+\addplot[color=seriesthree!75!black,solid,mark=diamond*,mark size=1.7pt,line width=.85pt] coordinates {(1.535,1.0589) (6.855,0.68989)};
+\addplot[color=seriesone!87!black,solid,mark=*,mark size=1.7pt,line width=.85pt] coordinates {(0.72639,1.3085) (5.3433,0.83984)};
+\addplot[color=seriesone!60!black,solid,mark=o,mark size=1.7pt,line width=.85pt] coordinates {(5.9926,1.6037)};
+\addplot[color=seriesthree!55!seriesone!90!black,solid,mark=triangle*,mark size=1.7pt,line width=.85pt] coordinates {(0.67258,2.2615) (0.95264,1.1671)};
+\addplot[color=seriestwo!74!black,dashed,mark=triangle,mark size=1.7pt,line width=.85pt] coordinates {(0.33071,0.93171) (0.57268,0.72553)};
+\addplot[color=seriestwo!90!black,dashed,mark=pentagon*,mark size=1.7pt,line width=.85pt] coordinates {(0.18787,2.7375) (3.0949,1.0251)};
+\addplot[color=seriestwo!55!black,dashed,mark=+,mark size=1.7pt,line width=.85pt] coordinates {(0.62615,2.1697) (9.4925,0.80153)};
+\addplot[color=black!52,dashed,mark=x,mark size=1.7pt,line width=.85pt] coordinates {(0.19215,4.2802) (2.7741,1.8653)};
+\nextgroupplot[title={Heston},xtick={0.1,1,3,10},xticklabels={0.1,1,3,10},ytick={0.5,1,2,3,5,10},yticklabels={0.5,1,2,3,5,10}]
+\addplot[color=seriesone!87!black,solid,mark=*,mark size=1.7pt,line width=.85pt] coordinates {(0.61306,3.7321) (2.278,1.7395)};
+\addplot[color=seriesone!60!black,solid,mark=o,mark size=1.7pt,line width=.85pt] coordinates {(5.6891,2.6937)};
+\addplot[color=seriesthree!55!seriesone!90!black,solid,mark=triangle*,mark size=1.7pt,line width=.85pt] coordinates {(0.38022,1.8113) (0.80636,1.2267)};
+\addplot[color=seriestwo!74!black,dashed,mark=triangle,mark size=1.7pt,line width=.85pt] coordinates {(0.057295,1.8596) (0.39908,1.2513)};
+\addplot[color=seriestwo!90!black,dashed,mark=pentagon*,mark size=1.7pt,line width=.85pt] coordinates {(0.38931,12.757) (2.3458,2.4143)};
+\addplot[color=seriestwo!55!black,dashed,mark=+,mark size=1.7pt,line width=.85pt] coordinates {(0.4774,6.9474) (6.8224,2.1832)};
+\addplot[color=black!52,dashed,mark=x,mark size=1.7pt,line width=.85pt] coordinates {(0.14557,3.4731) (1.9643,1.9642)};
+\nextgroupplot[title={Rough, $\rho=-0.7$},ylabel={},xlabel={time (s)},xtick={0.1,1,3,10},xticklabels={0.1,1,3,10},ytick={0.5,1,2,3,5,10},yticklabels={0.5,1,2,3,5,10}]
+\addplot[color=seriesone!87!black,solid,mark=*,mark size=1.7pt,line width=.85pt] coordinates {(1.0136,1.2893) (6.644,0.92131)};
+\addplot[color=seriesone!60!black,solid,mark=o,mark size=1.7pt,line width=.85pt] coordinates {(7.486,4.9366)};
+\addplot[color=seriestwo!90!black,dashed,mark=pentagon*,mark size=1.7pt,line width=.85pt] coordinates {(0.29621,4.1302) (3.9505,1.5646)};
+\addplot[color=seriestwo!55!black,dashed,mark=+,mark size=1.7pt,line width=.85pt] coordinates {(0.74376,3.011) (10.45,1.0509)};
+\addplot[color=black!52,dashed,mark=x,mark size=1.7pt,line width=.85pt] coordinates {(0.29563,5.5929) (3.5601,2.2095)};
+\nextgroupplot[title={Rough, $\rho=-0.9$},xlabel={time (s)},xtick={0.1,1,3,10},xticklabels={0.1,1,3,10},ytick={0.5,1,2,3,5,10},yticklabels={0.5,1,2,3,5,10}]
+\addplot[color=seriesone!87!black,solid,mark=*,mark size=1.7pt,line width=.85pt] coordinates {(1.0149,2.4017) (6.515,1.4507)};
+\addplot[color=seriesone!60!black,solid,mark=o,mark size=1.7pt,line width=.85pt] coordinates {(7.3545,8.295)};
+\addplot[color=seriestwo!90!black,dashed,mark=pentagon*,mark size=1.7pt,line width=.85pt] coordinates {(0.29594,3.6786) (3.9031,1.6009)};
+\addplot[color=seriestwo!55!black,dashed,mark=+,mark size=1.7pt,line width=.85pt] coordinates {(0.58437,3.4605) (8.0879,1.2977)};
+\addplot[color=black!52,dashed,mark=x,mark size=1.7pt,line width=.85pt] coordinates {(0.29468,4.7083) (3.5526,2.0287)};
+\nextgroupplot[hide axis,clip=false,xmode=normal,ymode=normal,xmin=0,xmax=1,ymin=0,ymax=1]
+\node[anchor=west,font=\footnotesize] at (rel axis cs:0.01,0.97) {\textbf{\textcolor{seriesone!82!black}{THIS PAPER}} (solid lines)};
+\draw[seriesthree!75!black,solid,line width=.95pt] (rel axis cs:.02,0.878) -- (rel axis cs:.13,0.878);
+\draw[seriesthree!75!black] plot[mark=diamond*,mark size=1.5pt] coordinates {(rel axis cs:.075,0.878)};
+\node[anchor=west,font=\scriptsize] at (rel axis cs:.15,0.878) {Factor grid};
+\draw[seriesone!87!black,solid,line width=.95pt] (rel axis cs:.02,0.786) -- (rel axis cs:.13,0.786);
+\draw[seriesone!87!black] plot[mark=*,mark size=1.5pt] coordinates {(rel axis cs:.075,0.786)};
+\node[anchor=west,font=\scriptsize] at (rel axis cs:.15,0.786) {Fast conditional density};
+\draw[seriesone!60!black,solid,line width=.95pt] (rel axis cs:.02,0.694) -- (rel axis cs:.13,0.694);
+\draw[seriesone!60!black] plot[mark=o,mark size=1.5pt] coordinates {(rel axis cs:.075,0.694)};
+\node[anchor=west,font=\scriptsize] at (rel axis cs:.15,0.694) {Resolvent variant};
+\draw[seriesthree!55!seriesone!90!black,solid,line width=.95pt] (rel axis cs:.02,0.602) -- (rel axis cs:.13,0.602);
+\draw[seriesthree!55!seriesone!90!black] plot[mark=triangle*,mark size=1.5pt] coordinates {(rel axis cs:.075,0.602)};
+\node[anchor=west,font=\scriptsize] at (rel axis cs:.15,0.602) {PDE + marginal correction};
+\node[anchor=west,font=\footnotesize] at (rel axis cs:0.01,0.48) {\textbf{\textcolor{seriestwo!80!black}{STATE OF THE ART}} (dashed lines)};
+\draw[black!78,dashed,line width=.95pt] (rel axis cs:.02,0.388) -- (rel axis cs:.13,0.388);
+\draw[black!78] plot[mark=square*,mark size=1.5pt] coordinates {(rel axis cs:.075,0.388)};
+\node[anchor=west,font=\scriptsize] at (rel axis cs:.15,0.388) {Lattice~\cite{FrizReisinger2026}};
+\draw[seriestwo!74!black,dashed,line width=.95pt] (rel axis cs:.02,0.296) -- (rel axis cs:.13,0.296);
+\draw[seriestwo!74!black] plot[mark=triangle,mark size=1.5pt] coordinates {(rel axis cs:.075,0.296)};
+\node[anchor=west,font=\scriptsize] at (rel axis cs:.15,0.296) {PDE~\cite{WynsHout2017}};
+\draw[seriestwo!90!black,dashed,line width=.95pt] (rel axis cs:.02,0.204) -- (rel axis cs:.13,0.204);
+\draw[seriestwo!90!black] plot[mark=pentagon*,mark size=1.5pt] coordinates {(rel axis cs:.075,0.204)};
+\node[anchor=west,font=\scriptsize] at (rel axis cs:.15,0.204) {Kernel particles~\cite{GuyonHL2011}};
+\draw[seriestwo!55!black,dashed,line width=.95pt] (rel axis cs:.02,0.112) -- (rel axis cs:.13,0.112);
+\draw[seriestwo!55!black] plot[mark=+,mark size=1.5pt] coordinates {(rel axis cs:.075,0.112)};
+\node[anchor=west,font=\scriptsize] at (rel axis cs:.15,0.112) {Normal weights~\cite{Muguruza2019}};
+\draw[black!52,dashed,line width=.95pt] (rel axis cs:.02,0.020) -- (rel axis cs:.13,0.020);
+\draw[black!52] plot[mark=x,mark size=1.5pt] coordinates {(rel axis cs:.075,0.020)};
+\node[anchor=west,font=\scriptsize] at (rel axis cs:.15,0.020) {Bins~\cite{VanDerStoep2014}};
+\end{groupplot}
+\end{tikzpicture}
+\caption{Leverage accuracy and wall-clock time. Solid lines identify the methods using the calibration or correction of this paper. Dashed lines identify implementations of methods from the literature. Only settings on the time--error frontier within each method are shown.}\label{fig:time-accuracy}
+\end{figure}
+
+Among configurations without reported negative masses in their output, in FR1, factor grid reaches $0.01\,\%$ in $0.58$~s. In two-factor Bergomi, fast conditional density reaches $2\,\%$ in $0.73$~s. In Heston, PDE + correction reaches $2\,\%$ in $0.38$~s. In rough Bergomi at $\rho=-0.7$, fast conditional density reaches $2\,\%$ in $1.01$~s. In rough Bergomi at $\rho=-0.9$, kernel reaches $2\,\%$ in $3.90$~s.
+
+The quickest setting depends on both the model and the required accuracy. In the rough $\rho=-0.9$ case the fast density scheme reaches the $3\,\%$ threshold in about one second, while the kernel configuration leads at $2\,\%$. Published market experiments on other surfaces use a different numerical reference or quote panel.
+
+\FloatBarrier
+\subsection{Absolute fit on market quotes}\label{ssec:market}
+
+The EURO STOXX~50 data of March~1,~2010 come from Andreasen and Huge~\cite{AndreasenHuge2011} and the QuantLib distribution~\cite{QuantLib}. We use $105$ quotes at the first eight expiries. The observations are implied volatilities without bid and ask prices. We first fit an arbitrage-free Dupire target on a grid with $81$ strikes and $52$ time steps. All quoted dates and strikes are on the grid. The discrepancy on the original quotes is measured by the root mean square of the implied-volatility differences in basis points. The separate target residual is the maximum absolute call-price difference on the grid, with $S(0)=1$.
+
+\begin{table}[htbp]
+\centering\small\setlength{\tabcolsep}{5pt}
+\caption{Absolute discrepancies on the 105 raw quotes and residuals on the fitted grid, with 200 paths. Times include factor simulation and calibration and exclude the shared fitting of the target.}\label{tab:market}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Model & Method & \shortstack{Raw IV\\RMS (bp)} & \shortstack{Raw IV\\max (bp)} & \shortstack{Target calls\\max abs.} & \shortstack{Factor +\\solver (s)}\\
+\midrule
+Heston & Resolvent & 0.308 & 1.278 & $1.1\,10^{-15}$ & 9.47\\
+Heston & Fast density & 0.308 & 1.278 & $1.2\,10^{-15}$ & 2.77\\
+Bergomi-1F & Resolvent & 0.308 & 1.278 & $1.3\,10^{-15}$ & 9.89\\
+Bergomi-1F & Fast density & 0.308 & 1.278 & $1.4\,10^{-15}$ & 2.77\\
+Rough Bergomi & Resolvent & 0.308 & 1.278 & $1.3\,10^{-15}$ & 9.92\\
+Rough Bergomi & Fast density & 0.308 & 1.278 & $1.6\,10^{-15}$ & 2.83\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The shared target preparation takes about $6.2$~s and is reported separately. An exact match to the fitted grid leaves the residual between the fitted target and the quotes. An independent estimate of the path law would be needed to compare exotic prices on these data. Two models can reproduce the same vanilla quotes and give different exotic prices.
+
+\subsection{An analytic check of the conditional variance}
+
+For a separate absolute check on a reflected interval, take $A_t=B(1+0.75Z\cos(2\pi t))$ on $[0,1]$, with $B$ uniform on $[0.03,0.93]$ and $Z$ an independent equiprobable sign. With initial density $m_0(s)=1+0.6\cos(\pi s)$, the conditional density is analytically known when the reference variance is chosen as $V=\EE[A_tq_A]/\EE[q_A]$, where
+\[
+q_A(t,s)=1+0.6\cos(\pi s)\exp\!\left(-\tfrac12\pi^2\int_0^t A_u\,du\right).
+\]
+Indeed the calibrated conditional variance rate is then $A_t$, and this density solves the reflected heat equation. The implicit grid in this test fixes the reference masses by averaging the cumulative distribution on the dual cells and integrating the reference flux over each time interval. With deterministic quadrature over $(B,Z)$ and $64$ spatial cells, the RMS errors on $V$ are $2.12\,10^{-3}$, $1.09\,10^{-3}$, $5.48\,10^{-4}$ and $2.74\,10^{-4}$ for $16,32,64,128$ time steps. This checks the variance profile against an analytic solution on its stated domain, with a possible variance ratio of $217$.
+
+
+\FloatBarrier
+\section*{Declarations}
+
+\paragraph{Data and code.} The market data of Section~\ref{sec:numerics} are the implied volatilities of the EURO STOXX~50 index on March~1, 2010, which are distributed with the open-source library QuantLib~\cite{QuantLib}. A program that calibrates the model to these data with the algorithm and with the fast version is available with a copy of the data at \url{https://github.com/AdrienPortier/local-stochastic-volatility-calibration}. The synthetic parameters are stated in the text. The benchmark observations and the program that reconstructs the common-accuracy table accompany the manuscript.
+
+\paragraph{Funding.} This work received no external funding.
+
+\paragraph{Use of AI tools.} Anthropic Claude and OpenAI Codex assisted with mathematical development, proof review, implementation and auditing of numerical experiments, literature comparison, and manuscript editing. The author is responsible for the mathematical claims and the interpretation of the results.
+
+\begin{thebibliography}{99}\small
+
+\bibitem{AbergelTachet2010}
+F.~Abergel and R.~Tachet,
+\emph{A nonlinear partial integro-differential equation from mathematical finance},
+Discrete Contin. Dyn. Syst. \textbf{27} (2010), no.~3, 907--917.
+
+\bibitem{AndreasenHuge2011}
+J.~Andreasen and B.~Huge,
+\emph{Volatility interpolation},
+Risk, March 2011, preprint version SSRN 1694972.
+
+\bibitem{AronsonSerrin1967}
+D.~G.~Aronson and J.~Serrin,
+\emph{Local behavior of solutions of quasilinear parabolic equations},
+Arch. Rational Mech. Anal. \textbf{25} (1967), 81--122.
+
+\bibitem{BayerBBS2024}
+C.~Bayer, D.~Belomestny, O.~Butkovsky, and J.~Schoenmakers,
+\emph{A reproducing kernel Hilbert space approach to singular local stochastic volatility McKean--Vlasov models},
+Finance Stoch. \textbf{28} (2024), no.~4, 1147--1178.
+
+\bibitem{BayerBHS2026}
+C.~Bayer, D.~Belomestny, P.~P.~Hager, and J.~Schoenmakers,
+\emph{Local stochastic volatility iterations},
+preprint, arXiv:2611.18214 (2026).
+
+\bibitem{BayerFG2016}
+C.~Bayer, P.~Friz, and J.~Gatheral,
+\emph{Pricing under rough volatility},
+Quant. Finance \textbf{16} (2016), no.~6, 887--904.
+
+\bibitem{Beiglboeck2026}
+M.~Beiglb\"ock, M.~Hasenbichler, G.~Pammer, and V.~Tissot-Daguette,
+\emph{Stochastic Knothe--Rosenblatt: light-speed calibration of stochastic local volatility models},
+preprint, arXiv:2609.39256v3 (2026).
+
+\bibitem{BermanPlemmons1994}
+A.~Berman and R.~J.~Plemmons,
+\emph{Nonnegative Matrices in the Mathematical Sciences},
+SIAM, Philadelphia, 1994.
+
+\bibitem{BrigoLucic2026}
+D.~Brigo and V.~Lucic,
+\emph{Local stochastic rough volatility: pathwise filtering and the conditional density equation},
+preprint, arXiv:2607.27588 (2026).
+
+\bibitem{CoxIR1985}
+J.~C.~Cox, J.~E.~Ingersoll, and S.~A.~Ross,
+\emph{A theory of the term structure of interest rates},
+Econometrica \textbf{53} (1985), no.~2, 385--407.
+
+\bibitem{CozmaReisinger2017}
+A.~Cozma and C.~Reisinger,
+\emph{A mixed Monte Carlo and partial differential equation variance reduction method for foreign exchange options under the Heston--Cox--Ingersoll--Ross model},
+J. Comput. Finance \textbf{20} (2017), no.~3, 1--41.
+
+\bibitem{DangJM2015}
+D.-M.~Dang, K.~R.~Jackson, and M.~Mohammadi,
+\emph{Dimension and variance reduction for Monte Carlo methods for high-dimensional models in finance},
+Appl. Math. Finance \textbf{22} (2015), no.~6, 522--552.
+
+\bibitem{Djete2026}
+M.~F.~Djete,
+\emph{Nonregular McKean--Vlasov equations and calibration problem in local stochastic volatility models},
+Math. Oper. Res. \textbf{51} (2026), no.~4, 3577--3610.
+
+\bibitem{Dufetelle2026}
+R.~Dufetelle,
+\emph{Weak existence and exact calibration of local stochastic volatility models},
+preprint, Zenodo (2026), \href{https://doi.org/10.5281/zenodo.23594980}{doi:10.5281/zenodo.23594980}.
+
+\bibitem{Dufetelle2026b}
+R.~Dufetelle,
+\emph{Local Stochastic Volatility Models: Theory, Calibration and Numerical Methods},
+version~0.21, Zenodo (2026), \href{https://doi.org/10.5281/zenodo.23647895}{doi:10.5281/zenodo.23647895}.
+
+\bibitem{Dufetelle2026c}
+R.~Dufetelle,
+\emph{Exact calibration of local stochastic volatility models: weak existence and strong solutions with an autonomous factor},
+preprint, Zenodo (2026), \href{https://doi.org/10.5281/zenodo.25661614}{doi:10.5281/zenodo.25661614}.
+
+\bibitem{Dufetelle2026d}
+R.~Dufetelle,
+\emph{Exact calibration of local stochastic volatility models with a CIR factor: weak and strong existence without the Feller condition},
+preprint, Zenodo (2026), \href{https://doi.org/10.5281/zenodo.25671893}{doi:10.5281/zenodo.25671893}.
+
+\bibitem{Dupire1994}
+B.~Dupire,
+\emph{Pricing with a smile},
+Risk \textbf{7} (1994), no.~1, 18--20.
+
+\bibitem{EthierKurtz1986}
+S.~N.~Ethier and T.~G.~Kurtz,
+\emph{Markov Processes: Characterization and Convergence},
+Wiley, New York, 1986.
+
+\bibitem{FrizJWZ2025}
+P.~K.~Friz, B.~Jourdain, T.~Wagenhofer, and A.~Zhou,
+\emph{On the weak error for local stochastic volatility models},
+preprint, arXiv:2506.10817 (2025).
+
+\bibitem{FrizReisinger2026}
+P.~K.~Friz and C.~Reisinger,
+\emph{A convergent Markov chain approximation for calibrated local-stochastic volatility models},
+preprint, Hexagon 2612.06809 (2026), \url{https://hexagonmath.org/abs/2612.06809v1}.
+
+\bibitem{GatheralJR2018}
+J.~Gatheral, T.~Jaisson, and M.~Rosenbaum,
+\emph{Volatility is rough},
+Quant. Finance \textbf{18} (2018), no.~6, 933--949.
+
+\bibitem{GuyonHL2011}
+J.~Guyon and P.~Henry-Labord\`ere,
+\emph{The smile calibration problem solved},
+preprint, SSRN 1885032 (2011).
+
+\bibitem{Gyongy1986}
+I.~Gy\"ongy,
+\emph{Mimicking the one-dimensional marginal distributions of processes having an It\^o differential},
+Probab. Theory Related Fields \textbf{71} (1986), no.~4, 501--516.
+
+\bibitem{Heston1993}
+S.~L.~Heston,
+\emph{A closed-form solution for options with stochastic volatility with applications to bond and currency options},
+Rev. Financ. Stud. \textbf{6} (1993), no.~2, 327--343.
+
+\bibitem{JacodShiryaev2003}
+J.~Jacod and A.~N.~Shiryaev,
+\emph{Limit Theorems for Stochastic Processes},
+2nd ed., Springer, Berlin, 2003.
+
+\bibitem{JourdainZhou2020}
+B.~Jourdain and A.~Zhou,
+\emph{Existence of a calibrated regime switching local volatility model},
+Math. Finance \textbf{30} (2020), no.~2, 501--546.
+
+\bibitem{LackerSZ2020}
+D.~Lacker, M.~Shkolnikov, and J.~Zhang,
+\emph{Inverting the Markovian projection, with an application to local stochastic volatility models},
+Ann. Probab. \textbf{48} (2020), no.~5, 2189--2211.
+
+\bibitem{Liu2026}
+Z.~Liu,
+\emph{Exact weak existence and equation-driven conditional-law rigidity for calibrated LSV McKean--Vlasov models},
+preprint, Zenodo (2026), \href{https://doi.org/10.5281/zenodo.25034737}{doi:10.5281/zenodo.25034737}.
+
+\bibitem{LoeperPironneau2009}
+G.~Loeper and O.~Pironneau,
+\emph{A mixed PDE/Monte-Carlo method for stochastic volatility models},
+C. R. Math. Acad. Sci. Paris \textbf{347} (2009), no.~9--10, 559--563.
+
+\bibitem{Lucic2026}
+V.~Lucic,
+\emph{It\^o--Wentzell formula and Dupire stochastic PDE},
+preprint, arXiv:2607.12479 (2026).
+
+\bibitem{Muguruza2019}
+A.~Muguruza,
+\emph{Not so particular about calibration: smile problem resolved},
+preprint, arXiv:1909.13366 (2019).
+
+\bibitem{Mustapha2024}
+S.~Mustapha,
+\emph{Strong existence and uniqueness of a calibrated local stochastic volatility model},
+preprint, arXiv:2406.14074 (2024).
+
+\bibitem{QuantLib}
+The QuantLib contributors,
+\emph{QuantLib: a free/open-source library for quantitative finance},
+\url{https://www.quantlib.org}, test suite, file \texttt{andreasenhugevolatilityinterpl.cpp}.
+
+\bibitem{ReisingerTsianni2025}
+C.~Reisinger and M.~O.~Tsianni,
+\emph{Numerical analysis of a particle system for the calibrated Heston-type local stochastic volatility model},
+preprint, arXiv:2504.14343 (2025).
+
+\bibitem{RenMadanQian2007}
+Y.~Ren, D.~Madan, and M.~Q.~Qian,
+\emph{Calibrating and pricing with embedded local volatility models},
+Risk \textbf{20} (2007), no.~9, 138--143.
+
+\bibitem{Rubtsov2026a}
+B.~Rubtsov,
+\emph{Well-posedness of exactly calibrated local-stochastic volatility models},
+version~5, preprint, Zenodo (2026), \href{https://doi.org/10.5281/zenodo.25548629}{doi:10.5281/zenodo.25548629}.
+
+\bibitem{Rubtsov2026b}
+B.~Rubtsov,
+\emph{Uniqueness for calibrated local-stochastic volatility models at arbitrary volatility ratios},
+preprint, Zenodo (2026), \href{https://doi.org/10.5281/zenodo.25578160}{doi:10.5281/zenodo.25578160}.
+
+\bibitem{VanDerStoep2014}
+A.~W.~van der Stoep, L.~A.~Grzelak, and C.~W.~Oosterlee,
+\emph{The Heston stochastic-local volatility model: efficient Monte Carlo simulation},
+Int. J. Theor. Appl. Finance \textbf{17} (2014), no.~7, 1450045.
+
+\bibitem{WynsHout2017}
+M.~Wyns and K.~J.~in~'t~Hout,
+\emph{An adjoint method for the exact calibration of stochastic local volatility models},
+J. Comput. Sci. \textbf{24} (2018), 182--194.
+
+\end{thebibliography}
+
+\end{document}

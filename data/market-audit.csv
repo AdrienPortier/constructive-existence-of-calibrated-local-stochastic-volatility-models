@@ -1,0 +1,7 @@
+model,method,paths,expiries,quotes,raw_iv_rms_bp,raw_iv_max_bp,target_call_max,target_iv_max_bp,factor_solver_seconds,solver_seconds,target_preparation_seconds
+heston,algorithm,200,8,105,0.308,1.278,1.1e-15,1.08e-09,9.47,9.46,6.06
+heston,fast version,200,8,105,0.308,1.278,1.2e-15,9.11e-10,2.77,2.76,6.06
+bergomi,algorithm,200,8,105,0.308,1.278,1.3e-15,2.14e-09,9.89,9.88,6.14
+bergomi,fast version,200,8,105,0.308,1.278,1.4e-15,1.62e-09,2.77,2.76,6.14
+rough,algorithm,200,8,105,0.308,1.278,1.3e-15,5.78e-10,9.92,9.90,6.26
+rough,fast version,200,8,105,0.308,1.278,1.6e-15,4.00e-08,2.83,2.81,6.26
