@@ -5,6 +5,9 @@
 [![Paper PDF](https://img.shields.io/badge/Paper-PDF-b31b1b.svg)](paper/constructive-existence-of-calibrated-local-stochastic-volatility-models.pdf)
 [![Hexagon](https://img.shields.io/badge/Hexagon-2612.13526v1-0d7a72.svg)](https://hexagonmath.org/2612.13526v1)
 [![Zenodo](https://zenodo.org/badge/DOI/10.5281/zenodo.25846192.svg)](https://doi.org/10.5281/zenodo.25846192)
+[![ORCID](https://img.shields.io/badge/ORCID-0009--0008--5975--0419-A6CE39.svg)](https://orcid.org/0009-0008-5975-0419)
+[![Code license: Apache-2.0](https://img.shields.io/badge/Code-Apache--2.0-blue.svg)](LICENSE)
+[![Paper license: CC BY 4.0](https://img.shields.io/badge/Paper_license-CC_BY_4.0-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/)
 
 The [manuscript](paper/constructive-existence-of-calibrated-local-stochastic-volatility-models.pdf) constructs a calibrated local-stochastic volatility model directly from a grid of call prices. It propagates one conditional spot distribution along each simulated variance path, and the weighted average of those distributions matches the prescribed spot marginal at every grid date. The preprint is available on [Hexagon](https://hexagonmath.org/2612.13526v1) (`2612.13526v1`) and archived on [Zenodo](https://doi.org/10.5281/zenodo.25846192) (DOI `10.5281/zenodo.25846192`). An extension removing the $|\rho| \le 0.98$ correlation bound to cover every $\rho \in [-1, 1]$ via exponential clocks is available in the companion repository [`exponential-clock-lsv-calibration`](https://github.com/AdrienPortier/exponential-clock-lsv-calibration) ([Hexagon `2612.13564v1`](https://hexagonmath.org/2612.13564v1), Zenodo [`10.5281/zenodo.25849085`](https://doi.org/10.5281/zenodo.25849085)). This repository contains the [LaTeX source](paper/constructive-existence-of-calibrated-local-stochastic-volatility-models.tex), the [calibration code](code/exact_calibration.py), and the benchmark datasets.
 
@@ -52,3 +55,24 @@ On 105 EURO STOXX 50 quotes, the fitted calibration has a **0.308 bp RMS** impli
 - [Market-data results](data/market-audit.csv)
 - [Calibration code](code/exact_calibration.py)
 - [Summary script](code/benchmark_summary.py)
+
+## Use of AI
+
+This paper was written with extensive help from AI tools: Claude Opus (Anthropic) and Codex (OpenAI). They assisted with the proofs, the programs and the text. The author directed the work and is responsible for its content. The author has checked and understood some parts of the paper, but not all of them. The paper has not been peer reviewed, and corrections are welcome as issues in this repository.
+
+## Citation
+
+```bibtex
+@misc{portier2026constructive,
+  title  = {Constructive Existence of Calibrated Local-Stochastic Volatility Models},
+  author = {Portier, Adrien},
+  year   = {2026},
+  note   = {Preprint, Hexagon 2612.13526v1},
+  doi    = {10.5281/zenodo.25846192},
+  url    = {https://hexagonmath.org/2612.13526v1}
+}
+```
+
+## License
+
+The paper is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and the code under the [Apache License 2.0](LICENSE). The market quotes come from QuantLib and keep [their own license](data/QUANTLIB-LICENSE.txt).
