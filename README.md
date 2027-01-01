@@ -3,13 +3,13 @@
 **Adrien Portier** · Master's student in Actuarial Science, UCLouvain, Belgium
 
 [![Paper PDF](https://img.shields.io/badge/Paper-PDF-b31b1b.svg)](paper/constructive-existence-of-calibrated-local-stochastic-volatility-models.pdf)
-[![Hexagon](https://img.shields.io/badge/Hexagon-2612.13526v1-0d7a72.svg)](https://hexagonmath.org/2612.13526v1)
-[![Zenodo](https://zenodo.org/badge/DOI/10.5281/zenodo.25846192.svg)](https://doi.org/10.5281/zenodo.25846192)
+[![Hexagon](https://img.shields.io/badge/Hexagon-2612.13526v2-0d7a72.svg)](https://hexagonmath.org/2612.13526v2)
+[![Zenodo](https://zenodo.org/badge/DOI/10.5281/zenodo.25875453.svg)](https://doi.org/10.5281/zenodo.25875453)
 [![ORCID](https://img.shields.io/badge/ORCID-0009--0008--5975--0419-A6CE39.svg)](https://orcid.org/0009-0008-5975-0419)
 [![Code license: Apache-2.0](https://img.shields.io/badge/Code-Apache--2.0-blue.svg)](LICENSE)
 [![Paper license: CC BY 4.0](https://img.shields.io/badge/Paper_license-CC_BY_4.0-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/)
 
-The [manuscript](paper/constructive-existence-of-calibrated-local-stochastic-volatility-models.pdf) constructs a calibrated local-stochastic volatility model directly from a grid of call prices. It propagates one conditional spot distribution along each simulated variance path, and the weighted average of those distributions matches the prescribed spot marginal at every grid date. The preprint is available on [Hexagon](https://hexagonmath.org/2612.13526v1) (`2612.13526v1`) and archived on [Zenodo](https://doi.org/10.5281/zenodo.25846192) (DOI `10.5281/zenodo.25846192`). An extension removing the $|\rho| \le 0.98$ correlation bound to cover every $\rho \in [-1, 1]$ via exponential clocks is available in the companion repository [`exponential-clock-lsv-calibration`](https://github.com/AdrienPortier/exponential-clock-lsv-calibration) ([Hexagon `2612.13564v1`](https://hexagonmath.org/2612.13564v1), Zenodo [`10.5281/zenodo.25849085`](https://doi.org/10.5281/zenodo.25849085)). This repository contains the [LaTeX source](paper/constructive-existence-of-calibrated-local-stochastic-volatility-models.tex), the [calibration code](code/exact_calibration.py), and the benchmark datasets.
+The [manuscript](paper/constructive-existence-of-calibrated-local-stochastic-volatility-models.pdf) constructs a calibrated local-stochastic volatility model directly from a grid of call prices. It propagates one conditional spot distribution along each simulated variance path, and the weighted average of those distributions matches the prescribed spot marginal at every grid date. The preprint is available on [Hexagon](https://hexagonmath.org/2612.13526v2) (`2612.13526v2`) and archived on [Zenodo](https://doi.org/10.5281/zenodo.25875453) (DOI `10.5281/zenodo.25875453`). An extension removing the $|\rho| \le 0.98$ correlation bound to cover every $\rho \in [-1, 1]$ via exponential clocks is available in the companion repository [`exponential-clock-lsv-calibration`](https://github.com/AdrienPortier/exponential-clock-lsv-calibration) ([Hexagon `2612.13564v1`](https://hexagonmath.org/2612.13564v1), Zenodo [`10.5281/zenodo.25849085`](https://doi.org/10.5281/zenodo.25849085)). This repository contains the [LaTeX source](paper/constructive-existence-of-calibrated-local-stochastic-volatility-models.tex), the [calibration code](code/exact_calibration.py), and the benchmark datasets.
 
 ## Coverage by volatility model
 
@@ -66,10 +66,10 @@ This paper was written with extensive help from AI tools: Claude Opus (Anthropic
 @misc{portier2026constructive,
   title  = {Constructive Existence of Calibrated Local-Stochastic Volatility Models},
   author = {Portier, Adrien},
-  year   = {2026},
-  note   = {Preprint, Hexagon 2612.13526v1},
-  doi    = {10.5281/zenodo.25846192},
-  url    = {https://hexagonmath.org/2612.13526v1}
+  year   = {2027},
+  note   = {Preprint, Hexagon 2612.13526v2},
+  doi    = {10.5281/zenodo.25875453},
+  url    = {https://hexagonmath.org/2612.13526v2}
 }
 ```
 
