@@ -170,6 +170,10 @@ Theorem~\textup{\ref{thm:convergence}} applies to the following squared volatili
 In all cases, $\EE[A_t]$ is integrable on $[0,T]$. In (ii) and (iii), $A_t>0$. In (i), $A_t$ is a multiple of a random variable with a noncentral chi-square distribution~\cite{CoxIR1985}, which has a density, so $A_t>0$ almost surely for every $t>0$. The conditional mean of the integral over a step is explicit and positive, also if $A_0=0$. If several Brownian motions drive the factors, $B$ is the normalized combination that is correlated with the price.
 \end{proof}
 
+\begin{remark}[Rough Heston]\label{rem:roughheston}
+Corollary~\ref{cor:models} does not include the rough Heston model. Bourdon and Jeannin~\cite[Theorem~3]{BourdonJeannin2026} prove that, for a positive initial variance, the variance of this model is equal to $0$ with a positive probability at every date $t>0$, for all values of the other parameters. By Tonelli's theorem, the expected time that the variance spends at $0$ is positive. The condition $A_t>0$ for almost every $t$ therefore fails, and Theorem~\ref{thm:convergence} does not apply to this model.
+\end{remark}
+
 \paragraph{Uniqueness.} If several calibrated models existed, two runs of the algorithm could give different exotic prices. For a known initial price and a capped volatility with one factor, Rubtsov~\cite{Rubtsov2026a} proves the uniqueness if the largest volatility is at most $\frac{27}4$ times the smallest. Together with Theorem~\ref{thm:convergence}, this gives the convergence of exotic prices for a model that can be used in practice.
 
 \begin{corollary}[Convergence of exotic prices]\label{cor:exoticconv}
@@ -1298,6 +1302,11 @@ preprint, arXiv:2609.39256v3 (2026).
 A.~Berman and R.~J.~Plemmons,
 \emph{Nonnegative Matrices in the Mathematical Sciences},
 SIAM, Philadelphia, 1994.
+
+\bibitem{BourdonJeannin2026}
+A.~Bourdon and T.~Jeannin,
+\emph{Moments and boundary attainment in Volterra volatility models: Bergomi and rough Heston},
+preprint, arXiv:2606.07482v4 (2026).
 
 \bibitem{BrigoLucic2026}
 D.~Brigo and V.~Lucic,
